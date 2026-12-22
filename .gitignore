@@ -1,0 +1,8 @@
+src/anim/
+src/mh/
+build/
+node_modules/
+.wrangler/
+__pycache__/
+*.blend
+*.blend1

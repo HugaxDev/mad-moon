@@ -2,7 +2,7 @@
 import subprocess,sys,os,json,time,traceback
 OUT='/kaggle/working'; os.chdir(OUT)
 def sh(c): r=subprocess.run(c,shell=True,capture_output=True,text=True); print('$',c,'\n',r.stdout[-1200:],r.stderr[-1200:],flush=True)
-sh(f'{sys.executable} -m pip install -q chatterbox-tts'); sh(f'{sys.executable} -m pip install -q -U "faster-whisper"')
+sh(f'{sys.executable} -m pip install -q chatterbox-tts'); sh(f'{sys.executable} -m pip uninstall -q -y torchvision'); sh(f'{sys.executable} -m pip install -q -U "faster-whisper"')
 import torch,numpy as np,soundfile as sf
 dev='cuda' if torch.cuda.is_available() else 'cpu'; print(dev,os.cpu_count(),flush=True); torch.set_num_threads(os.cpu_count())
 if dev=='cpu':

@@ -1,0 +1,162 @@
+// Les dix mages : chiffres, sorts, pouvoirs. Chaque sort = données (pour l'interface et les bots) + effet (S = partie, h = lanceur, (tx,tz) = point visé, k = puissance).
+// v: visée 'ligne' (direction) | 'zone' (point) | 'soi' ; p: portée ; r: rayon ou demi-largeur ; cd: recharge (s) ; w: temps d'incantation
+const dir = (h, tx, tz) => { let x = tx - h.x, z = tz - h.z; const d = Math.hypot(x, z) || 1; return [x / d, z / d, d]; };
+const borne = (h, tx, tz, p) => { const [x, z, d] = dir(h, tx, tz), q = Math.min(d, p); return [h.x + x * q, h.z + z * q]; };
+
+export const MAGES = {
+  blaise: {
+    nom: 'Blaise', titre: 'Le cracheur de feu', el: 'feu', role: 'Dégâts de zone', dif: 1, pv: 980, vit: 6.3, deg: 47, cad: .62, por: 11, res: 0,
+    passif: ['Fournaise', 'Tes sorts enflamment. Un ennemi qui meurt en brûlant explose.'],
+    A: { nom: 'Souffle du dragon', txt: 'Un jet de flammes droit devant. Le sol reste en feu.', v: 'ligne', p: 10, r: 1.7, cd: 6.5, w: .22, ia: 'poke',
+      f(S, h, tx, tz, k) { const [dx, dz] = dir(h, tx, tz); S.couloir(h, dx, dz, 10, 1.7, c => S.degats(h, c, 125 * k, 'feu', { brule: 26 * k })); S.apres(.12, () => { for (let i = 1; i <= 3; i++) S.sol(h, 'feu', h.x + dx * (i * 3 - .5), h.z + dz * (i * 3 - .5), 1.9, 3.2); }); } },
+    B: { nom: 'Météore', txt: 'Une boule de feu tombe du ciel et projette tout le monde.', v: 'zone', p: 13, r: 3.4, cd: 10, w: .3, delai: .8, ia: 'zone',
+      f(S, h, tx, tz, k) { const [x, z] = borne(h, tx, tz, 13); S.alerte(h, x, z, 3.4, .8, 'meteore'); S.apres(.8, () => { S.rond(h, x, z, 3.4, c => { S.degats(h, c, 200 * k, 'feu', { brule: 26 * k }); S.air(c, .75, h); }); S.sol(h, 'feu', x, z, 3.3, 4); }); } },
+    C: { nom: 'Fusée', txt: 'Tu chevauches une fusée, elle explose à l’arrivée.', v: 'ligne', p: 9, r: 2.6, cd: 11, w: .08, ia: 'elan',
+      f(S, h, tx, tz, k) { const [dx, dz, d] = dir(h, tx, tz); S.elan(h, dx, dz, Math.min(9, Math.max(5, d)), .38, { intouch: true, traine: 'feu', fin: () => { S.ev({ e: 'fx', n: 'fusee', x: h.x, z: h.z }); S.rond(h, h.x, h.z, 2.8, c => { S.degats(h, c, 110 * k, 'feu', { brule: 26 * k }); S.recul(c, c.x - h.x, c.z - h.z, 2.5, .25); }); } }); } },
+    U: { nom: '14 Juillet', txt: 'Le ciel s’ouvre : une pluie de feux d’artifice s’abat sur la zone.', v: 'zone', p: 14, r: 9, cd: 0, w: .5, duree: 5, ia: 'ultzone', domaine: 'feu',
+      f(S, h, tx, tz, k) { const [x, z] = borne(h, tx, tz, 14); S.domaine(h, 'feu', x, z, 9, 5); for (let i = 0; i < 16; i++) S.apres(.5 + i * .28, () => { const c = S.auHasard(S.ennemis(h.eq, x, z, 9, 'h')) || S.auHasard(S.ennemis(h.eq, x, z, 9)), a = S.al() * 6.28, q = Math.sqrt(S.al()) * 8; let px = x + Math.cos(a) * q, pz = z + Math.sin(a) * q; if (c && i % 3) { px = c.x + (S.al() - .5) * 1.6 + c.vx * .3; pz = c.z + (S.al() - .5) * 1.6 + c.vz * .3; } S.ev({ e: 'fx', n: 'artifice', x: px, z: pz, i }); S.rond(h, px, pz, 2.5, c => S.degats(h, c, 74 * k, 'feu', { brule: 20 * k })); if (i % 5 === 0) S.sol(h, 'feu', px, pz, 2.4, 3); }); } },
+  },
+  ondine: {
+    nom: 'Ondine', titre: 'La scaphandrière', el: 'eau', role: 'Contrôle', dif: 2, pv: 1080, vit: 6.2, deg: 43, cad: .64, por: 10.5, res: .06,
+    passif: ['Marée', 'Dans l’eau, tu cours plus vite et tu te soignes.'],
+    A: { nom: 'Déferlante', txt: 'Une vague emporte les ennemis et inonde la rue.', v: 'ligne', p: 14, r: 2.7, cd: 8.5, w: .25, ia: 'poke',
+      f(S, h, tx, tz, k) { const [dx, dz] = dir(h, tx, tz); S.tir(h, { n: 'vague', el: 'eau', dx, dz, v: 13, r: 2.7, p: 14, perce: true, fantome: true, traine: { el: 'eau', r: 2.7, ttl: 7, pas: 3.6 }, touche: c => { S.degats(h, c, 120 * k, 'eau'); S.recul(c, dx, dz, 3.4, .35); } }); } },
+    B: { nom: 'Bulle', txt: 'Le premier ennemi touché flotte, enfermé dans une bulle.', v: 'ligne', p: 12, r: .8, cd: 11, w: .2, ia: 'capture',
+      f(S, h, tx, tz, k) { const [dx, dz] = dir(h, tx, tz); S.tir(h, { n: 'bulle', el: 'eau', dx, dz, v: 15, r: .8, p: 12, touche: c => { S.degats(h, c, 85 * k, 'eau'); S.air(c, 1.3, h, 'bulle'); S.etat(c, 'mouille', 5, 1, h); } }); } },
+    C: { nom: 'Bassin aux requins', txt: 'Une mare s’ouvre, trois requins y tournent.', v: 'zone', p: 11, r: 3.8, cd: 12.5, w: .25, ia: 'zone',
+      f(S, h, tx, tz, k) { const [x, z] = borne(h, tx, tz, 11); S.sol(h, 'eau', x, z, 4.2, 6); S.ev({ e: 'fx', n: 'requins', x, z, r: 3.6, d: 4, i: h.id }); for (let i = 0; i < 8; i++) S.apres(.3 + i * .5, () => S.rond(h, x, z, 3.8, c => { S.degats(h, c, 34 * k, 'eau'); S.etat(c, 'lent', .7, .3, h); })); } },
+    U: { nom: 'La Baleine', txt: 'Une baleine crève le sol et retombe. La place est inondée.', v: 'zone', p: 13, r: 6.2, cd: 0, w: .45, delai: 1.1, ia: 'ultzone',
+      f(S, h, tx, tz, k) { const [x, z] = borne(h, tx, tz, 13); S.alerte(h, x, z, 6.2, 1.1, 'baleine'); S.apres(1.1, () => { S.rond(h, x, z, 6.2, c => { S.degats(h, c, 330 * k, 'eau'); S.air(c, 1.3, h); }); S.sol(h, 'eau', x, z, 9, 10); S.casse(h, x, z, 6.5, 420); }); } },
+  },
+  nivose: {
+    nom: 'Nivôse', titre: 'Le duelliste de glace', el: 'glace', role: 'Duelliste', dif: 2, pv: 1060, vit: 6.5, deg: 51, cad: .56, por: 9, res: .04,
+    passif: ['Givre', 'Quatre coups sur la même cible la gèlent.'],
+    A: { nom: 'Lance de givre', txt: 'Un trait de glace qui traverse tout. Double dégâts sur un ennemi gelé.', v: 'ligne', p: 14, r: .75, cd: 5.2, w: .2, ia: 'poke',
+      f(S, h, tx, tz, k) { const [dx, dz] = dir(h, tx, tz); S.tir(h, { n: 'lance', el: 'glace', dx, dz, v: 26, r: .75, p: 14, perce: true, touche: c => { S.degats(h, c, (c.et.gel ? 235 : 118) * k, 'glace'); S.etat(c, 'lent', 1.6, .35, h); S.givre(h, c, 2); } }); } },
+    B: { nom: 'Muraille', txt: 'Un mur de glace barre la rue pendant 4 secondes.', v: 'zone', p: 10, r: 4.5, cd: 13, w: .2, ia: 'mur',
+      f(S, h, tx, tz, k) { const [x, z] = borne(h, tx, tz, 10), [dx, dz] = dir(h, tx, tz); S.reagit('glace', x, z, 2.5, h); for (let i = -3; i <= 3; i++) S.rondFixe(h, x - dz * i * 1.35, z + dx * i * 1.35, .85, 4, 'glace'); S.couloirA(h, x - dz * 4.8, z + dx * 4.8, dz, -dx, 9.6, 1.3, c => { S.degats(h, c, 95 * k, 'glace'); S.recul(c, (c.x - x) * dx + (c.z - z) * dz > 0 ? dx : -dx, (c.x - x) * dx + (c.z - z) * dz > 0 ? dz : -dz, 1.8, .2); S.givre(h, c, 2); }); } },
+    C: { nom: 'Patinage', txt: 'Tu files sur la glace. Ta prochaine attaque frappe fort.', v: 'ligne', p: 9, r: 1, cd: 8, w: .02, ia: 'elan',
+      f(S, h, tx, tz, k) { const [dx, dz, d] = dir(h, tx, tz); S.elan(h, dx, dz, Math.min(9, Math.max(5, d)), .3, { traine: 'glace', passe: c => { S.degats(h, c, 70 * k, 'glace'); S.givre(h, c, 1); }, fin: () => { h.fort = 1.9; } }); } },
+    U: { nom: 'Nuit polaire', txt: 'Un blizzard tombe autour de toi, puis tout vole en éclats.', v: 'soi', p: 0, r: 8.5, cd: 0, w: .4, duree: 4, ia: 'ultsoi', domaine: 'glace',
+      f(S, h, tx, tz, k) { const x = h.x, z = h.z; S.domaine(h, 'glace', x, z, 8.5, 4); S.reagit('glace', x, z, 8.5, h); for (let i = 0; i < 8; i++) S.apres(.3 + i * .45, () => S.rond(h, x, z, 8.5, c => { S.degats(h, c, 34 * k, 'glace'); S.etat(c, 'lent', .8, .4, h); if (i % 2) S.givre(h, c, 1); })); S.apres(4, () => { S.ev({ e: 'fx', n: 'eclats', x, z, r: 8.5 }); S.rond(h, x, z, 8.5, c => S.degats(h, c, (c.et.gel ? 260 : 170) * k, 'glace')); }); } },
+  },
+  pierrot: {
+    nom: 'Pierrot', titre: 'Le tailleur de pierre', el: 'terre', role: 'Protecteur', dif: 1, pv: 1240, vit: 5.9, deg: 44, cad: .74, por: 8, res: .14,
+    passif: ['Gravats', 'Près d’une maison en ruine, tes golems naissent plus gros.'],
+    A: { nom: 'Golem', txt: 'Un golem de pierre se bat pour toi. Les sorts de ton équipe changent sa matière.', v: 'zone', p: 7, r: 1.4, cd: 11, w: .3, ia: 'invoc',
+      f(S, h, tx, tz, k) { const [x, z] = borne(h, tx, tz, 7), g = S.ruineProche(x, z, 9) ? 1.4 : 1; S.rond(h, x, z, 2.2, c => { S.degats(h, c, 70 * k, 'terre'); S.air(c, .5, h); }); S.invoque(h, 'golem', x, z, { pv: 430 * k * g, deg: 32 * k * g, taille: g, ttl: 22, max: 2 }); } },
+    B: { nom: 'Pilier', txt: 'Une colonne jaillit du sol, soulève les ennemis et bloque le passage.', v: 'zone', p: 11, r: 2.3, cd: 9, w: .25, delai: .45, ia: 'zone',
+      f(S, h, tx, tz, k) { const [x, z] = borne(h, tx, tz, 11); S.alerte(h, x, z, 2.3, .45, 'pilier'); S.apres(.45, () => { S.rond(h, x, z, 2.3, c => { S.degats(h, c, 130 * k, 'terre'); S.air(c, .9, h); }); S.reagit('terre', x, z, 2.6, h); S.rondFixe(h, x, z, 1.25, 4, 'terre'); }); } },
+    C: { nom: 'Carapace', txt: 'La pierre te couvre et attire les coups, puis elle explose.', v: 'soi', p: 0, r: 4, cd: 13, w: .1, ia: 'defense',
+      f(S, h, tx, tz, k) { S.bouclier(h, h, (190 + h.pvm * .1) * k, 3.5); S.etat(h, 'carapace', 3, 1, h); S.rond(h, h.x, h.z, 6, c => { if (c.type !== 'h') c.cible = h.id, c.taunt = S.t + 3; }); S.apres(3, () => { if (h.mort) return; S.ev({ e: 'fx', n: 'carapace', x: h.x, z: h.z }); S.rond(h, h.x, h.z, 4, c => { S.degats(h, c, 110 * k, 'terre'); S.recul(c, c.x - h.x, c.z - h.z, 2.5, .3); }); S.reagit('terre', h.x, h.z, 3.5, h); }); } },
+    U: { nom: 'Le Colosse', txt: 'Un géant se lève du pavé et marche sur l’ennemi.', v: 'zone', p: 8, r: 4, cd: 0, w: .6, delai: .8, ia: 'ultzone',
+      f(S, h, tx, tz, k) { const [x, z] = borne(h, tx, tz, 8); S.alerte(h, x, z, 4, .8, 'colosse'); S.apres(.8, () => { S.rond(h, x, z, 4.5, c => { S.degats(h, c, 180 * k, 'terre'); S.air(c, .9, h); }); S.reagit('terre', x, z, 4.5, h); S.invoque(h, 'colosse', x, z, { pv: 1300 * k, deg: 100 * k, taille: 2.6, ttl: 18, max: 1 }); }); } },
+  },
+  volta: {
+    nom: 'Volta', titre: 'La fée électrique', el: 'foudre', role: 'Rafale', dif: 2, pv: 1000, vit: 6.4, deg: 45, cad: .5, por: 10, res: 0,
+    passif: ['Statique', 'Chaque sort charge ta prochaine attaque : elle rebondit.'],
+    A: { nom: 'Arc électrique', txt: 'Un éclair instantané qui saute d’ennemi en ennemi.', v: 'ligne', p: 11, r: 2.4, cd: 5.5, w: .12, ia: 'poke',
+      f(S, h, tx, tz, k) { const [dx, dz] = dir(h, tx, tz); let c = null, best = 1e9; S.couloir(h, dx, dz, 11, 2.4, e => { const d = Math.hypot(e.x - h.x, e.z - h.z) - (e.type === 'h' ? 3 : 0); if (d < best) { best = d; c = e; } }, true); const pts = [[h.x, h.z]], vus = new Set(); let v = 128 * k; if (!c) { pts.push([h.x + dx * 10, h.z + dz * 10]); S.reagit('foudre', h.x + dx * 8, h.z + dz * 8, 1.5, h); } while (c && vus.size < 4) { vus.add(c.id); pts.push([c.x, c.z]); S.degats(h, c, v, 'foudre'); S.reagit('foudre', c.x, c.z, 1, h); v *= .8; const o = S.ennemis(h.eq, c.x, c.z, 6.5).filter(e => !vus.has(e.id)); c = S.proche(o, c.x, c.z); } S.ev({ e: 'arc', p: pts.map(q => q.map(v => +v.toFixed(1))) }); } },
+    B: { nom: 'Bobine', txt: 'Une bobine foudroie tout ce qui approche. Deux bobines tendent un fil entre elles.', v: 'zone', p: 9, r: 6, cd: 9.5, w: .2, ia: 'invoc',
+      f(S, h, tx, tz, k) { const [x, z] = borne(h, tx, tz, 9); S.reagit('foudre', x, z, 1.5, h); S.invoque(h, 'bobine', x, z, { pv: 230 * k, deg: 40 * k, ttl: 11, max: 2 }); } },
+    C: { nom: 'Éclair', txt: 'Tu te changes en éclair et tu traverses les ennemis.', v: 'ligne', p: 8, r: 1.3, cd: 9, w: .02, ia: 'elan',
+      f(S, h, tx, tz, k) { const [dx, dz, d] = dir(h, tx, tz); S.elan(h, dx, dz, Math.min(8, Math.max(5, d)), .12, { intouch: true, eclair: true, passe: c => S.degats(h, c, 105 * k, 'foudre'), fin: () => S.reagit('foudre', h.x, h.z, 1.5, h) }); } },
+    U: { nom: 'Orage', txt: 'La foudre poursuit tes ennemis, la Lune donne le coup final.', v: 'soi', p: 0, r: 9.5, cd: 0, w: .35, duree: 4.5, ia: 'ultsoi', domaine: 'foudre',
+      f(S, h, tx, tz, k) { S.domaine(h, 'foudre', h.x, h.z, 9.5, 4.5, h.id); for (let i = 0; i < 13; i++) S.apres(.3 + i * .32, () => { if (h.mort) return; const c = S.auHasard(S.ennemis(h.eq, h.x, h.z, 9.5, 'h')) || S.auHasard(S.ennemis(h.eq, h.x, h.z, 9.5)); if (!c) return; S.ev({ e: 'fx', n: 'foudre', x: c.x, z: c.z }); S.degats(h, c, 62 * k, 'foudre'); S.reagit('foudre', c.x, c.z, 1.2, h); }); S.apres(4.6, () => { if (h.mort) return; const c = S.proche(S.ennemis(h.eq, h.x, h.z, 11, 'h'), h.x, h.z); if (!c) return; S.ev({ e: 'fx', n: 'foudrelune', x: c.x, z: c.z }); S.rond(h, c.x, c.z, 3, e => { S.degats(h, e, 190 * k, 'foudre'); S.etat(e, 'stun', .7, 1, h); }); }); } },
+  },
+  mistral: {
+    nom: 'Mistral', titre: 'L’aviatrice', el: 'vent', role: 'Harceleuse', dif: 2, pv: 950, vit: 6.8, deg: 46, cad: .54, por: 11.5, res: 0,
+    passif: ['Vent arrière', 'Après un sort, tu cours 20 % plus vite.'],
+    A: { nom: 'Rafale', txt: 'Un mur de vent repousse les ennemis et détruit leurs tirs.', v: 'ligne', p: 7.5, r: 3, cd: 7, w: .14, ia: 'repousse',
+      f(S, h, tx, tz, k) { const [dx, dz] = dir(h, tx, tz); S.couloir(h, dx, dz, 7.5, 3, c => { S.degats(h, c, 105 * k, 'vent'); S.recul(c, dx, dz, 5, .35); }); S.souffle(h, dx, dz, 8, 3.2); S.reagit('vent', h.x + dx * 4, h.z + dz * 4, 3, h); } },
+    B: { nom: 'Tornade', txt: 'Une tornade avance et soulève. Elle prend l’élément du sol qu’elle traverse.', v: 'ligne', p: 13, r: 1.7, cd: 10, w: .25, ia: 'poke',
+      f(S, h, tx, tz, k) { const [dx, dz] = dir(h, tx, tz); S.tir(h, { n: 'tornade', el: 'vent', dx, dz, v: 8.5, r: 1.7, p: 13, perce: true, fantome: true, absorbe: true, touche: (c, p) => { S.degats(h, c, (p.pris ? 175 : 125) * k, p.pris || 'vent', p.pris === 'feu' ? { brule: 32 * k } : {}); S.air(c, .9, h); if (p.pris === 'glace') S.givre(h, c, 3); } }); } },
+    C: { nom: 'Envol', txt: 'Tu t’envoles, hors d’atteinte, et tu retombes plus loin.', v: 'zone', p: 12, r: 2.5, cd: 12, w: .05, ia: 'elan',
+      f(S, h, tx, tz, k) { const [dx, dz, d] = dir(h, tx, tz); S.elan(h, dx, dz, Math.min(12, d), .75, { intouch: true, vol: true, fin: () => { S.ev({ e: 'fx', n: 'atterrit', x: h.x, z: h.z }); S.rond(h, h.x, h.z, 2.8, c => { S.degats(h, c, 95 * k, 'vent'); S.recul(c, c.x - h.x, c.z - h.z, 3, .3); }); S.reagit('vent', h.x, h.z, 2.5, h); S.amis(h.eq, h.x, h.z, 7, 'h').forEach(a => S.etat(a, 'vite', 2.5, .25, h)); } }); } },
+    U: { nom: 'L’Œil du cyclone', txt: 'Un cyclone aspire les ennemis et fait voler les ruines.', v: 'zone', p: 11, r: 7, cd: 0, w: .45, duree: 3.6, ia: 'ultzone', domaine: 'vent',
+      f(S, h, tx, tz, k) { const [x, z] = borne(h, tx, tz, 11), g = S.ruineProche(x, z, 11) ? 1.3 : 1; S.domaine(h, 'vent', x, z, 7, 3.6); S.reagit('vent', x, z, 6, h); for (let i = 0; i < 12; i++) S.apres(.2 + i * .28, () => { S.rond(h, x, z, 7, c => { const a = x - c.x, b = z - c.z, d = Math.hypot(a, b) || 1; S.degats(h, c, 27 * k * g, 'vent'); if (c.type !== 'b') S.recul(c, a / d - b / d * .8, b / d + a / d * .8, Math.min(1.1, d * .5), .26); }); }); S.apres(3.6, () => { S.ev({ e: 'fx', n: 'cyclonefin', x, z }); S.rond(h, x, z, 7, c => { S.degats(h, c, 170 * k * g, 'vent'); S.air(c, 1.1, h); }); }); S.casse(h, x, z, 7, 300); } },
+  },
+  arlequin: {
+    nom: 'Arlequin', titre: 'Le confiseur menteur', el: 'gomme', role: 'Tricheur', dif: 3, pv: 1080, vit: 6.4, deg: 45, cad: .6, por: 8.5, res: .06,
+    passif: ['Ça colle', 'Tes attaques collent : chaque coup ralentit un peu.'],
+    A: { nom: 'Élastique', txt: 'Un fil de gomme colle à l’ennemi et te le ramène. Sur un mur, c’est toi qu’il tire.', v: 'ligne', p: 13, r: .75, cd: 9.5, w: .18, ia: 'capture',
+      f(S, h, tx, tz, k) { const [dx, dz] = dir(h, tx, tz); S.tir(h, { n: 'elastique', el: 'gomme', dx, dz, v: 27, r: .75, p: 13, touche: c => { S.degats(h, c, 95 * k, 'gomme'); S.ev({ e: 'fil', a: h.id, b: c.id, d: .5 }); S.etat(c, 'root', .3, 1, h); S.apres(.22, () => { const a = h.x - c.x, b = h.z - c.z, d = Math.hypot(a, b); if (c.type !== 'b' && c.type !== 't' && !c.mort) S.recul(c, a, b, Math.max(0, d - 1.8), .28, true); S.etat(c, 'lent', 1.2, .4, h); }); }, mur: (x, z) => { S.ev({ e: 'fil', a: h.id, x, z, d: .4 }); const a = x - h.x, b = z - h.z, d = Math.hypot(a, b); S.elan(h, a / d, b / d, Math.max(0, d - 1.5), .28, { intouch: true }); } }); } },
+    B: { nom: 'Guimauve', txt: 'Une flaque de gomme colle les pieds. Elle brûle très bien.', v: 'zone', p: 11, r: 3.6, cd: 11, w: .2, delai: .35, ia: 'zone',
+      f(S, h, tx, tz, k) { const [x, z] = borne(h, tx, tz, 11); S.alerte(h, x, z, 3.6, .35, 'guimauve'); S.apres(.35, () => { S.rond(h, x, z, 3.6, c => { S.degats(h, c, 90 * k, 'gomme'); S.etat(c, 'root', 1, 1, h); }); S.sol(h, 'gomme', x, z, 3.7, 6); }); } },
+    C: { nom: 'Rebond', txt: 'Pendant 2 secondes, les tirs qui te touchent repartent vers leur auteur.', v: 'soi', p: 0, r: 2, cd: 13, w: .02, ia: 'defense',
+      f(S, h, tx, tz, k) { S.etat(h, 'renvoi', 2, 1, h); S.bouclier(h, h, 120 * k, 2.5); S.etat(h, 'vite', 2, .25, h); } },
+    U: { nom: 'Tous collés', txt: 'Un fil relie tous les ennemis : ils partagent les coups, puis se percutent.', v: 'zone', p: 11, r: 7, cd: 0, w: .4, duree: 4, ia: 'ultzone', domaine: 'gomme',
+      f(S, h, tx, tz, k) { const [x, z] = borne(h, tx, tz, 11), g = S.ennemis(h.eq, x, z, 7).filter(c => c.type !== 't' && c.type !== 'c'); S.domaine(h, 'gomme', x, z, 7, 4); if (!g.length) return; const lien = { m: g.map(c => c.id), f: S.t + 4 }; g.forEach(c => { S.degats(h, c, 110 * k, 'gomme'); c.lien = lien; S.etat(c, 'lent', 4, .3, h); }); S.ev({ e: 'lies', m: lien.m, d: 4 }); S.apres(4, () => { const v = g.filter(c => !c.mort && c.lien === lien); if (!v.length) return; const mx = v.reduce((a, c) => a + c.x, 0) / v.length, mz = v.reduce((a, c) => a + c.z, 0) / v.length; v.forEach(c => { c.lien = null; const a = mx - c.x, b = mz - c.z, d = Math.hypot(a, b); if (d < 12 && c.type !== 'b') S.recul(c, a, b, d * .9, .25, true); }); S.apres(.28, () => { S.ev({ e: 'fx', n: 'colles', x: mx, z: mz }); v.forEach(c => { S.degats(h, c, (120 + 35 * Math.min(4, v.length - 1)) * k, 'gomme'); S.etat(c, 'stun', .8, 1, h); }); }); }); } },
+  },
+  kage: {
+    nom: 'Kage', titre: 'Le ninja des coulisses', el: 'ombre', role: 'Assassin', dif: 3, pv: 1110, vit: 7, deg: 58, cad: .48, por: 5.4, res: .1,
+    passif: ['Coup dans le dos', 'Tes attaques par derrière font 40 % de dégâts en plus.'],
+    A: { nom: 'Loup d’ombre', txt: 'Un loup mord sa proie. Relance le sort pour surgir derrière elle.', v: 'ligne', p: 13, r: 1, cd: 9, w: .16, ia: 'capture',
+      f(S, h, tx, tz, k) { const [dx, dz] = dir(h, tx, tz); S.tir(h, { n: 'loup', el: 'ombre', dx, dz, v: 17, r: 1, p: 13, guide: .5, touche: c => { S.degats(h, c, 105 * k, 'ombre'); S.etat(c, 'lent', 1.6, .35, h); if (c.type !== 't' && c.type !== 'c') { h.proie = { id: c.id, t: S.t + 3 }; S.etat(c, 'marque', 3, 1, h); } } }); },
+      re(S, h, k) { const c = S.par(h.proie.id); h.proie = null; if (!c || c.mort) return; const a = c.cap || 0; S.saute(h, c.x - Math.sin(a) * 1.4, c.z - Math.cos(a) * 1.4); h.cap = a; h.fort = 1.7; S.etat(h, 'vite', 1.5, .3, h); } },
+    B: { nom: 'Shurikens', txt: 'Cinq lames partent en éventail, puis reviennent.', v: 'ligne', p: 9, r: .6, cd: 6.5, w: .14, ia: 'poke',
+      f(S, h, tx, tz, k) { const [dx, dz] = dir(h, tx, tz), a = Math.atan2(dx, dz), vus = new Map(); for (let i = -2; i <= 2; i++) { const b = a + i * .17; S.tir(h, { n: 'shuriken', el: 'ombre', dx: Math.sin(b), dz: Math.cos(b), v: 21, r: .6, p: 9, perce: true, retour: true, touche: c => { const n = vus.get(c.id) || 0; vus.set(c.id, n + 1); S.degats(h, c, (n ? 26 : 62) * k, 'ombre'); } }); } } },
+    C: { nom: 'Clone', txt: 'Un double prend ta place pendant que tu disparais.', v: 'ligne', p: 6, r: 1, cd: 12, w: .02, ia: 'fuite',
+      f(S, h, tx, tz, k) { const [dx, dz] = dir(h, tx, tz); S.invoque(h, 'clone', h.x, h.z, { pv: 260 * k, deg: 20 * k, ttl: 4.5, max: 1 }); S.etat(h, 'invis', 1.7, 1, h); S.etat(h, 'vite', 1.7, .35, h); S.elan(h, dx, dz, 5, .22, { intouch: true, ombre: true }); } },
+    U: { nom: 'Théâtre d’ombres', txt: 'La nuit tombe : tes ennemis ne voient plus rien, les loups mordent.', v: 'zone', p: 9, r: 8, cd: 0, w: .4, duree: 4.5, ia: 'ultzone', domaine: 'ombre',
+      f(S, h, tx, tz, k) { const [x, z] = borne(h, tx, tz, 9); S.domaine(h, 'ombre', x, z, 8, 4.5); S.saute(h, x, z); S.etat(h, 'vite', 4.5, .4, h); h.dash = h.dashMax; for (let i = 0; i < 9; i++) S.apres(.3 + i * .48, () => S.rond(h, x, z, 8, c => { S.etat(c, 'aveugle', .7, 1, h); if (i % 2 === 0) S.degats(h, c, 56 * k, 'ombre'); })); S.reagit('ombre', x, z, 7, h); } },
+  },
+  aurore: {
+    nom: 'Aurore', titre: 'La danseuse de lumière', el: 'lumiere', role: 'Soutien', dif: 1, pv: 990, vit: 6.3, deg: 40, cad: .62, por: 11, res: .02,
+    passif: ['Éclat', 'Tes attaques soignent un peu l’allié le plus blessé à côté de toi.'],
+    A: { nom: 'Rayon', txt: 'Un rayon traverse tout : il blesse les ennemis et soigne les alliés.', v: 'ligne', p: 14, r: 1.1, cd: 5.5, w: .22, ia: 'poke',
+      f(S, h, tx, tz, k) { const [dx, dz] = dir(h, tx, tz); S.couloir(h, dx, dz, 14, 1.1, c => S.degats(h, c, 112 * k, 'lumiere')); S.amis(h.eq, h.x + dx * 7, h.z + dz * 7, 9).forEach(a => { if (a === h || (a.type !== 'h' && a.type !== 'g')) return; const u = (a.x - h.x) * dx + (a.z - h.z) * dz, v = Math.abs((a.x - h.x) * dz - (a.z - h.z) * dx); if (u > 0 && u < 14 && v < 1.9) S.soin(h, a, 95 * k); }); for (let i = 1; i < 5; i++) S.reagit('lumiere', h.x + dx * i * 3, h.z + dz * i * 3, 1.2, h); } },
+    B: { nom: 'Auréole', txt: 'Un cercle de lumière soigne ton équipe. L’éclat de départ aveugle.', v: 'zone', p: 11, r: 3.8, cd: 12, w: .2, ia: 'soin',
+      f(S, h, tx, tz, k) { const [x, z] = borne(h, tx, tz, 11); S.sol(h, 'halo', x, z, 3.8, 4); S.reagit('lumiere', x, z, 3.6, h); S.rond(h, x, z, 3.8, c => { S.degats(h, c, 85 * k, 'lumiere'); S.etat(c, 'aveugle', 1, 1, h); }); for (let i = 0; i < 8; i++) S.apres(.1 + i * .5, () => S.amis(h.eq, x, z, 3.8).forEach(a => (a.type === 'h' || a.type === 'g') && S.soin(h, a, 25 * k))); } },
+    C: { nom: 'Voile', txt: 'Un voile protège l’allié visé, ou toi.', v: 'ligne', p: 13, r: 3, cd: 10, w: .05, ia: 'defense',
+      f(S, h, tx, tz, k) { const [dx, dz] = dir(h, tx, tz); let c = h, best = -1e9; for (const a of S.amis(h.eq, h.x, h.z, 13, 'h')) { if (a === h) continue; const d = Math.hypot(a.x - h.x, a.z - h.z), co = ((a.x - h.x) * dx + (a.z - h.z) * dz) / (d || 1), n = co * 2 - a.pv / a.pvm; if (co > .8 && n > best) { best = n; c = a; } } S.bouclier(h, c, 185 * k, 3); S.etat(c, 'vite', 2.2, .25, h); if (c !== h) S.bouclier(h, h, 70 * k, 3); S.ev({ e: 'voile', a: h.id, b: c.id }); } },
+    U: { nom: 'Apothéose', txt: 'Une rosace s’ouvre au sol : ton équipe revit, l’ennemi brûle.', v: 'soi', p: 0, r: 8.5, cd: 0, w: .4, duree: 4.5, ia: 'ultsoin', domaine: 'lumiere',
+      f(S, h, tx, tz, k) { const x = h.x, z = h.z; S.domaine(h, 'lumiere', x, z, 8.5, 4.5); S.reagit('lumiere', x, z, 8, h); for (let i = 0; i < 9; i++) S.apres(.2 + i * .5, () => { S.amis(h.eq, x, z, 8.5).forEach(a => (a.type === 'h' || a.type === 'g') && (S.soin(h, a, 46 * k), i || S.etat(a, 'dernier', 4.5, 1, h))); S.rond(h, x, z, 8.5, c => S.degats(h, c, 42 * k, 'lumiere')); }); } },
+  },
+  vertige: {
+    nom: 'Vertige', titre: 'L’illusionniste', el: 'gravite', role: 'Contrôle', dif: 3, pv: 970, vit: 6.2, deg: 46, cad: .66, por: 11, res: 0,
+    passif: ['Tour de passe-passe', 'Un ennemi en l’air prend 25 % de dégâts en plus de ta part.'],
+    A: { nom: 'Orbe', txt: 'Une sphère lente attire tout ce qu’elle frôle, puis éclate.', v: 'ligne', p: 12, r: 1.2, cd: 7, w: .2, ia: 'poke',
+      f(S, h, tx, tz, k) { const [dx, dz] = dir(h, tx, tz); S.tir(h, { n: 'orbe', el: 'gravite', dx, dz, v: 9, r: 1.2, p: 12, perce: true, fantome: true, aimant: 4.2, touche: c => S.degats(h, c, 70 * k, 'gravite'), fin: (x, z) => { S.ev({ e: 'fx', n: 'orbefin', x, z }); S.rond(h, x, z, 3.3, c => { S.degats(h, c, 95 * k, 'gravite'); S.recul(c, x - c.x, z - c.z, 1.2, .2); }); } }); } },
+    B: { nom: 'Pesanteur', txt: 'La gravité triple : les ennemis sont écrasés au sol.', v: 'zone', p: 12, r: 3.6, cd: 10, w: .25, delai: .55, ia: 'zone',
+      f(S, h, tx, tz, k) { const [x, z] = borne(h, tx, tz, 12); S.alerte(h, x, z, 3.6, .55, 'pesanteur'); S.apres(.55, () => { S.rond(h, x, z, 3.6, c => { S.degats(h, c, (c.et.air ? 230 : 145) * k, 'gravite'); S.etat(c, 'lent', 1.8, .6, h); if (c.et.air) S.etat(c, 'stun', .6, 1, h); }); S.reagit('gravite', x, z, 3.4, h); S.casse(h, x, z, 3.5, 130); }); } },
+    C: { nom: 'Chapeau', txt: 'Tu plonges dans ton chapeau et tu ressors plus loin. Le chapeau explose.', v: 'zone', p: 9, r: 2.4, cd: 11, w: .05, ia: 'fuite',
+      f(S, h, tx, tz, k) { const [x, z] = borne(h, tx, tz, 9), ox = h.x, oz = h.z; S.ev({ e: 'fx', n: 'chapeau', x: ox, z: oz }); S.etat(h, 'intouch', .45, 1, h); S.etat(h, 'cache', .45, 1, h); S.apres(.4, () => { if (!h.mort) S.saute(h, x, z); }); S.apres(.9, () => { S.ev({ e: 'fx', n: 'chapeauboum', x: ox, z: oz }); S.rond(h, ox, oz, 2.8, c => { S.degats(h, c, 120 * k, 'gravite'); S.air(c, .6, h); }); }); } },
+    U: { nom: 'Trou noir', txt: 'Un trou noir avale les ennemis, le décor et les sorts, puis recrache tout.', v: 'zone', p: 12, r: 7, cd: 0, w: .5, duree: 3, ia: 'ultzone', domaine: 'gravite',
+      f(S, h, tx, tz, k) { const [x, z] = borne(h, tx, tz, 12); S.domaine(h, 'gravite', x, z, 7, 3); const tn = { el: null }; S.reagit('gravite', x, z, 6.5, h, tn); S.casse(h, x, z, 6.5, 350); for (let i = 0; i < 12; i++) S.apres(.15 + i * .24, () => S.rond(h, x, z, 7, c => { const d = Math.hypot(x - c.x, z - c.z); if (c.type !== 'b') S.recul(c, x - c.x, z - c.z, Math.min(d, .55 + 1.6 / (d + 1)), .24, true); S.degats(h, c, 16 * k, 'gravite'); })); S.apres(3, () => { S.ev({ e: 'fx', n: 'trounoirfin', x, z, el: tn.el }); S.rond(h, x, z, 5.5, c => { S.degats(h, c, (tn.el ? 320 : 250) * k, tn.el || 'gravite'); S.air(c, 1, h); }); if (tn.el) S.sol(h, tn.el, x, z, 5.5, 5); }); } },
+  },
+};
+export const ORDRE = Object.keys(MAGES);
+// Seconde magie : le sort offert par chaque élément au niveau 5
+export const SECOND = { blaise: 'B', ondine: 'A', nivose: 'A', pierrot: 'B', volta: 'A', mistral: 'B', arlequin: 'A', kage: 'B', aurore: 'B', vertige: 'B' };
+
+// Pouvoirs de la Lune : m = effets lus par Partie.recalcule ; noir = pacte (gros gain, gros prix)
+export const POUVOIRS = {
+  sang: { nom: 'Sang chaud', txt: '+12 % de dégâts', m: { deg: .12 } },
+  ours: { nom: 'Peau d’ours', txt: '+20 % de vie', m: { pv: .2 } },
+  plume: { nom: 'Pied léger', txt: '+10 % de vitesse, esquive rechargée plus vite', m: { vit: .1, dash: .3 } },
+  leste: { nom: 'Main leste', txt: 'Sorts rechargés 14 % plus vite', m: { cd: .14 } },
+  vampire: { nom: 'Vampire', txt: 'Tu récupères 10 % des dégâts infligés', m: { vol: .1 } },
+  demolisseur: { nom: 'Démolisseur', txt: '+45 % de dégâts aux tourelles, au Cœur et aux maisons', m: { mur: .45 } },
+  chimiste: { nom: 'Chimiste', txt: 'Tes combos d’éléments font 45 % de dégâts en plus', m: { combo: .45 } },
+  sursaut: { nom: 'Dernier souffle', txt: 'Sous 25 % de vie : un gros bouclier (toutes les 50 s)', m: { sursaut: 1 } },
+  chasseur: { nom: 'Chasseur', txt: 'Un ennemi vaincu recharge tes sorts', m: { chasse: 1 } },
+  acrobate: { nom: 'Acrobate', txt: 'Une esquive en plus', m: { dashplus: 1 } },
+  lunatique: { nom: 'Lunatique', txt: 'Ton sort ultime se charge 35 % plus vite', m: { folie: .35 } },
+  herisson: { nom: 'Hérisson', txt: 'Renvoie 18 % des coups reçus', m: { epine: .18 } },
+  racine: { nom: 'Bonne santé', txt: 'Tu te soignes vite hors du combat', m: { regen: 1 } },
+  mitraille: { nom: 'Mitraille', txt: 'Attaques 22 % plus rapides', m: { cad: .22 } },
+  geant: { nom: 'Pacte du Géant', txt: 'Énorme : +40 % de vie, +10 % de dégâts, mais 10 % plus lent', noir: 1, m: { pv: .4, deg: .1, vit: -.1, taille: .35 } },
+  verre: { nom: 'Pacte de verre', txt: '+30 % de dégâts, mais 20 % de vie en moins', noir: 1, m: { deg: .3, pv: -.2 } },
+  fou: { nom: 'Pacte du Fou', txt: 'Sorts 28 % plus rapides, mais tu perds 3 % de ta vie par sort', noir: 1, m: { cd: .28, prix: .03 } },
+  solitaire: { nom: 'Pacte du Loup seul', txt: '+22 % de dégâts et 12 % de coups en moins sans allié à côté', noir: 1, m: { seul: 1 } },
+};
+
+export const ELS = {
+  feu: { nom: 'Feu', c: '#ff6a1f' }, eau: { nom: 'Eau', c: '#2fb7c9' }, glace: { nom: 'Glace', c: '#a9e4ff' }, terre: { nom: 'Terre', c: '#d79a4a' }, foudre: { nom: 'Foudre', c: '#ffe14a' },
+  vent: { nom: 'Vent', c: '#9fe8c0' }, gomme: { nom: 'Gomme', c: '#ff5fb0' }, ombre: { nom: 'Ombre', c: '#8d5bff' }, lumiere: { nom: 'Lumière', c: '#fff0a8' }, gravite: { nom: 'Gravité', c: '#b04bff' },
+};
+
+// Équilibre mesuré par tools/regle.mjs (parties entre bots) : multiplie la vie et les dégâts
+export const BAL = { blaise: 1, ondine: 1, nivose: 1, pierrot: 1, volta: 1, mistral: 1, arlequin: 1, kage: 1, aurore: 1, vertige: 1 };
+for (const k in MAGES) MAGES[k].bal = BAL[k];

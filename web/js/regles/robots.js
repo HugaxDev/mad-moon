@@ -103,6 +103,7 @@ function sorts(S, h, N, c, fuite, sbires) {
       case 'defense': ok = (heros && d < 9 && (h.pv < h.pvm * .7 || S.tirs.some(o => o.eq !== h.eq && hyp(o.x - h.x, o.z - h.z) < 6)) && S.al() < .6) || (fuite && d < 8); if (ok && h.mage === 'aurore') { const b = S.amis(h.eq, h.x, h.z, 13, 'h').sort((p, q) => p.pv / p.pvm - q.pv / q.pvm)[0]; if (b && b !== h) { tx = b.x; tz = b.z; } } break;
       case 'soin': { const b = S.amis(h.eq, h.x, h.z, 12, 'h').filter(a => a.pv < a.pvm * .75).sort((p, q) => p.pv / p.pvm - q.pv / q.pvm)[0]; if (b) { ok = true; tx = b.x; tz = b.z; } else ok = heros && dd < P && S.al() < .2; break; }
       case 'ultzone': { const g = S.ennemis(h.eq, tx, tz, Q.r, 'h').length; ok = heros && dd < P + 2 && (g >= 2 || c.pv > c.pvm * .3 && (c.pv < c.pvm * .8 || S.al() < .15)); break; }
+      case 'aimant': { const g = S.ennemis(h.eq, h.x, h.z, Q.r * .85, 'h').length, al = S.amis(h.eq, h.x, h.z, 9, 'h').length; ok = g >= 1 && h.pv > h.pvm * .35 && (al >= 2 || g >= 2 || c.pv < c.pvm * .6 || S.al() < .25); break; }
       case 'ultsoi': { const g = S.ennemis(h.eq, h.x, h.z, Q.r * .8, 'h').length; ok = g >= 2 || (g === 1 && c.pv < c.pvm * .75 && d < Q.r * .7); break; }
       case 'ultsoin': { const b = S.amis(h.eq, h.x, h.z, Q.r, 'h'), g = b.filter(a => a.pv < a.pvm * .5).length; ok = heros && (g >= 1 && b.length >= 1 && (g >= 2 || S.al() < .4)) && d < 13; break; }
     }

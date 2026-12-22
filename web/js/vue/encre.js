@@ -102,7 +102,7 @@ const FRAGMENT = /*glsl*/`
 #include <shadowmap_pars_fragment>
 #include <shadowmask_pars_fragment>
 varying vec3 vP; varying vec3 vN; varying vec4 vC; varying vec2 vU;
-uniform vec3 uTeinte; uniform float uId, uRimF, uGlow; uniform vec4 uEtat; // uEtat : flash, gel, brûle, dissout
+uniform vec3 uTeinte; uniform float uId, uRimF, uGlow, uCos; uniform vec4 uEtat; // uEtat : flash, gel, brûle, dissout
 #ifdef EQUIPE
 uniform vec3 uEq;
 #endif
@@ -126,6 +126,7 @@ void main(){
   float em=smoothstep(.62,.9,tx.a), mur=smoothstep(.45,.3,tx.a); k.a=.5;
   #endif
   vec3 alb=k.rgb*uTeinte; float id=k.a;
+  if(uCos>.5&&id>.395){ float l=dot(k.rgb,vec3(.32,.52,.16)), mx=max(k.r,max(k.g,k.b)), mn=min(k.r,min(k.g,k.b)); float v=clamp(l*.75+mx*.35-(mx-mn)*.08-(1.-smoothstep(.12,.3,mx-mn))*smoothstep(.66,.84,l)*.6,0.,1.); vec3 q=uCos<1.5?mix(mix(vec3(.05,.05,.16),vec3(.2,.24,.62),smoothstep(.05,.5,v)),vec3(.82,.88,1.),smoothstep(.55,.95,v)):uCos<2.5?mix(mix(vec3(.14,.02,.05),vec3(.62,.05,.1),smoothstep(.05,.42,v)),vec3(1.,.76,.28),smoothstep(.5,.85,v)):mix(mix(vec3(.2,.17,.38),vec3(.62,.6,.86),smoothstep(.05,.5,v)),vec3(1.,.97,.84),smoothstep(.45,.85,v)); alb=mix(k.rgb,q,.9)*uTeinte; }
   #ifdef INST
   #ifdef TUILE
   float tei=mur;
@@ -150,7 +151,8 @@ void main(){
   #ifdef TUILE
   c=mix(c,k.rgb*uTeinte*uGlow,em); if(em>.8) id=1.;
   #endif
-  if(id>.985){ c=k.rgb*uTeinte*uGlow; }
+  if(id>.985){ c=k.rgb*uTeinte*uGlow; if(uCos>2.5) c=vec3(1.4,1.3,.95)*(.8+.3*sin(uT*3.)); }
+  if(uCos>2.5){ vec3 V=normalize(uCam-vP); c+=vec3(.75,.72,.95)*pow(1.-max(dot(N,V),0.),2.2)*(.55+.2*sin(uT*2.2+vP.y*3.)); }
   #ifdef INST
   c=mix(c,vec3(2.2,.7,.12),brz*(.6+.4*sin(uT*7.+vP.y*4.))); if(id>.985){ c*=1.-ch; if(vI.y>.5) c*=.12; }
   #endif
@@ -169,6 +171,6 @@ const cache = {};
 export function encre(o = {}) {
   const def = {}; if (o.inst) def.INST = 1; if (o.sbire) def.SBIRE = 1; if (o.carte) def.CARTE = 1; if (o.occulte) def.OCCULTE = 1; if (o.vent) def.VENT = 1; if (o.bete) def.BETE = 1; if (o.nage) def.NAGE = 1; if (o.equipe) def.EQUIPE = 1; if (o.lune) def.LUNE = 1; if (o.tuile) { def.TUILE = 1; def.CARTE = 1; }
   const m = new THREE.ShaderMaterial({ vertexShader: SOMMET, fragmentShader: FRAGMENT, defines: def, lights: true, vertexColors: o.vc !== false, side: o.double ? THREE.DoubleSide : THREE.FrontSide,
-    uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.lights), ...U, uTeinte: { value: new THREE.Color(o.teinte || '#ffffff') }, uId: { value: o.id || 0 }, uRimF: { value: o.rim ?? .25 }, uGlow: { value: o.glow ?? 1 }, uEtat: { value: new THREE.Vector4(0, 0, 0, 0) }, uEpais: { value: 0 }, tCarte: { value: o.carte || o.tuile || null }, uVie: { value: new THREE.Vector4() }, uPiv: { value: new THREE.Vector4(...(o.bete || [0, 0, 0, 0])) }, uEq: { value: new THREE.Color(...(o.equipe || [1, 1, 1])) } } });
+    uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.lights), ...U, uTeinte: { value: new THREE.Color(o.teinte || '#ffffff') }, uId: { value: o.id || 0 }, uRimF: { value: o.rim ?? .25 }, uGlow: { value: o.glow ?? 1 }, uCos: { value: 0 }, uEtat: { value: new THREE.Vector4(0, 0, 0, 0) }, uEpais: { value: 0 }, tCarte: { value: o.carte || o.tuile || null }, uVie: { value: new THREE.Vector4() }, uPiv: { value: new THREE.Vector4(...(o.bete || [0, 0, 0, 0])) }, uEq: { value: new THREE.Color(...(o.equipe || [1, 1, 1])) } } });
   m.blending = THREE.NoBlending; return m;
 }

@@ -19,3 +19,11 @@ if 'a' in sys.argv[1]:
 if 'p' in sys.argv[1]:
     K=list(P); js=[f"(()=>{{const a=pose('{k}','Idle_Loop',.3,.32,{{fov:12,d:4.6,y:1.62,h:1.55}});const o=a.os('Head',0,.1,0);const z={{gustave:1.3,melodie:1.35,vertige:1.35,arlequin:1.15,blaise:1.2,volta:1.2,aurore:1.12}}['{k}']||1;const h={{gustave:.03,melodie:.12,vertige:.13,blaise:.09,volta:.08,arlequin:.05}}['{k}']||0;R.cam.position.set(o[0]+.1,o[1]+h+.05,o[2]+3.4*z);R.cam.lookAt(o[0],o[1]+h-.02,o[2]);R.cam.fov=11.5;R.cam.updateProjectionMatrix();R.rendre(0,0)}})()" for k in K]
     for k,im in zip(K,tire(js,'360x360',1,'p')): I=Image.fromarray(im).resize((176,176),Image.LANCZOS); I.save(f'web/assets/portraits/{k}.webp',quality=86,method=6)
+
+if 'c' in sys.argv[1]: # les trois costumes de chaque mage
+    K=list(P)
+    for i in range(0,len(K),2):
+        g=[(k,c) for k in K[i:i+2] for c in(1,2,3)]
+        for (k,c),im in zip(g,tire([f"pose('{k}',{P[k][0]},{P[k][1]},{{fov:26,d:5.6,y:.7,h:1.05,cos:{c}}})" for k,c in g],'480x620',1.4,'c')):
+            ys,xs=np.where(im[...,3]>40); m=im[max(0,ys.min()-6):ys.max()+6,max(0,xs.min()-6):xs.max()+6]; I=Image.fromarray(m); h=800; I=I.resize((int(I.width*h/I.height),h),Image.LANCZOS); I.save(f'web/assets/affiches/{k}_{c}.webp',quality=80,method=6)
+        print(g[0][0],g[-1][0],flush=True)

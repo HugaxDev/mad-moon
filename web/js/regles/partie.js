@@ -41,7 +41,7 @@ export class Partie {
 
   heros_(e, i, j) {
     const M = MAGES[j.mage], d = DEPART[e], z = (i - 1) * 3.2;
-    const h = this.cree('h', e, d.x, z, { r: .55, pv: M.pv, mage: j.mage, nom: j.nom || M.nom, bot: j.bot ?? null, place: i, niv: 1, xp: 0, cds: { A: 0, B: 0, C: 0, U: 0, D: 0 }, folie: 0, tirT: 0, coups: 0, pouvoirs: [], objets: {}, part: 0, sous: DEPART_SOUS, d0: 0, mag2: null, offre: null, attente: [],
+    const h = this.cree('h', e, d.x, z, { r: .55, pv: M.pv, mage: j.mage, nom: j.nom || M.nom, bot: j.bot ?? null, cos: j.cos | 0, titre: j.titre || 0, place: i, niv: 1, xp: 0, cds: { A: 0, B: 0, C: 0, U: 0, D: 0 }, folie: 0, tirT: 0, coups: 0, pouvoirs: [], objets: {}, part: 0, sous: DEPART_SOUS, d0: 0, mag2: null, offre: null, attente: [],
       cmd: { mx: 0, mz: 0, att: 0, cap: null }, touches: {}, mortT: 0, serie: 0, dash: 2, dashT: 0, ia: {}, st: { k: 0, d: 0, a: 0, deg: 0, soin: 0, recu: 0, ctrl: 0, combos: 0, duos: 0, tours: 0, maisons: 0, sbires: 0, boss: 0, croque: 0, xp: 0, gros: 0, sous: 0, parf: 0 } });
     this.recalcule(h, true); return h;
   }
@@ -140,7 +140,7 @@ export class Partie {
       const aides = Object.keys(c.touches).filter(i => this.t - c.touches[i] < 9 && +i !== S?.id).map(i => this.par(+i)).filter(a => a && a.eq !== c.eq);
       let or = 0, prime = 0;
       if (S && S.eq !== c.eq) {
-        prime = c.serie >= 2 ? Math.min(420, (c.serie - 1) * 75) : 0; or = Math.round((215 + 11 * c.niv) * (1 - .15 * Math.min(4, c.d0)) + prime + (this.score[0] + this.score[1] === 0 ? 100 : 0)); this.paie(S, or, c); for (const a of aides) this.paie(a, Math.round((or - prime) * (aides.length > 1 ? .4 : .55)), c); S.d0 = 0; c.d0++;
+        prime = c.serie >= 2 ? Math.min(420, (c.serie - 1) * 75) : 0; or = Math.round((215 + 11 * c.niv) * (1 - .15 * Math.min(4, c.d0)) + prime + (this.score[0] + this.score[1] === 0 ? 100 : 0)); or = Math.round(or * (1 + 2 * this.retard(S.eq))); this.paie(S, or, c); for (const a of aides) this.paie(a, Math.round((or - prime) * (aides.length > 1 ? .4 : .55)), c); S.d0 = 0; c.d0++;
         S.st.k++; S.serie++; this.score[S.eq]++; const p = 95 + 24 * c.niv + (c.serie > 2 ? 60 : 0), ecart = 1 + Math.max(-.4, Math.min(.8, (c.niv - S.niv) * .16)); this.gagne(S, p * ecart); aides.forEach(a => { a.st.a++; this.gagne(a, p * .6); this.folie(a, 8); }); this.folie(S, 14);
         if (this.t - (S.dernierK || -99) < 10) S.multi = (S.multi || 1) + 1; else S.multi = 1; S.dernierK = this.t; if (S.m.chasse) for (const k in S.cds) S.cds[k] = Math.min(S.cds[k], this.t);
         if (S.multi > 1) S.st.multi = Math.max(S.st.multi || 0, S.multi);
@@ -162,6 +162,7 @@ export class Partie {
     } else if (c.type === 'c') { this.fini = { eq: 1 - c.eq, t: this.t }; this.ev({ e: 'fin', eq: 1 - c.eq }); }
   }
   // --- la Loge : sous, accessoires, trappe
+  retard(e) { const g = [0, 0]; for (const h of this.heros) g[h.eq] += h.st.sous; return Math.max(0, Math.min(.25, (g[1 - e] - g[e]) / (g[0] + g[1] + 2500))); } // l'équipe menée gagne un peu plus vite
   paie(h, v, o, k = 0) { if (!h?.st || v <= 0) return; h.sous += v; h.st.sous += v; if (o && v >= 4) this.ev({ e: 'sous', i: h.id, v: Math.round(v), x: +o.x.toFixed(1), z: +o.z.toFixed(1), k }); }
   loge(h) { return !!h.mort || hyp(h.x - DEPART[h.eq].x, h.z) < 9.5; }
   achete(h, k) { const A = Object.hasOwn(ACCESSOIRES, k) && ACCESSOIRES[k]; if (!A || this.fini || !this.loge(h)) return false; const n = h.objets[k] || 0, p = prixDe(h.objets, k); if (n >= 2 || h.sous < p || (!n && Object.keys(h.objets).length >= CASES)) return false; h.sous -= p; h.objets[k] = n + 1; this.recalcule(h); this.ev({ e: 'achat', i: h.id, k, n: n + 1 }); return true; }
@@ -397,7 +398,7 @@ export class Partie {
     if (C.pos && t > (h.force || 0) && h.kt < t) { const dx = C.pos[0] - h.x, dz = C.pos[1] - h.z, d = hyp(dx, dz); if (d < 3.2) { h.x += dx * .5; h.z += dz * .5; } }
     if (C.att && t >= h.tirT && !h.prep) { h.ralAtt = t + .3; this.frappe(h); }
   }
-  gagneT(h) { h.xpt = (h.xpt || 0) + DT; if (h.xpt >= 1) { h.xpt = 0; this.gagne(h, 1.35); if (this.t > 15) this.paie(h, 1.9); const A = this.heros.filter(a => a.eq === h.eq && !a.mort && a.m.aura && hyp(a.x - h.x, a.z - h.z) < 11); h.auraV = A.reduce((v, a) => Math.max(v, a.m.aura), 0); if (h.auraV) h.pv = Math.min(h.pvm, h.pv + h.pvm * h.auraV * .06); } }
+  gagneT(h) { h.xpt = (h.xpt || 0) + DT; if (h.xpt >= 1) { h.xpt = 0; this.gagne(h, 1.35); if (this.t > 15) this.paie(h, 1.75 * (1 + 4 * this.retard(h.eq))); const A = this.heros.filter(a => a.eq === h.eq && !a.mort && a.m.aura && hyp(a.x - h.x, a.z - h.z) < 11); h.auraV = A.reduce((v, a) => Math.max(v, a.m.aura), 0); if (h.auraV) h.pv = Math.min(h.pvm, h.pv + h.pvm * h.auraV * .06); } }
   bete(c) { // sbires, golems, Tarasque
     const t = this.t; let vit = c.vit; const E = c.et; if (E.root) vit = 0; if (E.lent) vit *= 1 - E.lent.v; if (c.elF && t > c.elF) { c.elF = 0; c.el = null; this.ev({ e: 'golem', i: c.id, el: null }); }
     if (c.type === 'b') { if (hyp(c.x, c.z) > 13 && t - (c.frappe || 0) > 1.5 || (hyp(c.x, c.z) > 1.5 && t - (c.frappe || -99) > 6)) { c.cible = 0; const d = hyp(c.x, c.z); if (d > 1) { c.x -= c.x / d * vit * 1.4 * DT; c.z -= c.z / d * vit * 1.4 * DT; c.cap = Math.atan2(-c.x, -c.z); } c.pv = Math.min(c.pvm, c.pv + c.pvm * .06 * DT); return; } if (t - (c.frappe || -99) > 6) return; }

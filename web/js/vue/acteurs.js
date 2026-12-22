@@ -36,9 +36,9 @@ export class Troupe {
   couleur(eq) { return eq === 2 ? [.55, .35, .1] : eq === this.camp ? BLEU : ROUGE; }
   // --- naissance d'une unité
   ajoute(f) {
-    const [id, type, eq, genre, mage, r, pvm, taille, rue, rang, place, nom, maitre] = f; if (this.par.has(id)) return this.par.get(id);
-    const a = { id, type, eq, genre, mage, r, pvm, pv: pvm, pvA: pvm, taille, rue, rang, place, nom, maitre, b: [], x: 0, z: 0, vx: 0, vz: 0, cap: 0, fl: 0, y: 0, haut: 2.1, ne: U.uT.value, vu: 0, coup: 0, flash: 0, ph: rnd() * 6, mar: 0, att: 0, nAtt: 0 }; this.par.set(id, a);
-    if (type === 'h' || genre === 'clone') { a.corps = this.A.acteur(mage); a.haut = a.corps.M.taille * 1.78 + .25; this.scene.add(a.corps.g); if (genre === 'clone') a.corps.mat.uniforms.uTeinte.value.set('#5a3f8a'); }
+    const [id, type, eq, genre, mage, r, pvm, taille, rue, rang, place, nom, maitre, cos, titre] = f; if (this.par.has(id)) return this.par.get(id);
+    const a = { id, type, eq, genre, mage, r, pvm, pv: pvm, pvA: pvm, taille, rue, rang, place, nom, maitre, cos, titre, b: [], x: 0, z: 0, vx: 0, vz: 0, cap: 0, fl: 0, y: 0, haut: 2.1, ne: U.uT.value, vu: 0, coup: 0, flash: 0, ph: rnd() * 6, mar: 0, att: 0, nAtt: 0 }; this.par.set(id, a);
+    if (type === 'h' || genre === 'clone') { a.corps = this.A.acteur(mage); a.haut = a.corps.M.taille * 1.78 + .25; this.scene.add(a.corps.g); if (cos) a.corps.mat.uniforms.uCos.value = cos; else if (genre === 'clone') a.corps.mat.uniforms.uCos.value = this.par.get(maitre)?.cos || 0; if (genre === 'clone') a.corps.mat.uniforms.uTeinte.value.set('#5a3f8a'); }
     else if (genre === 'golem' || genre === 'colosse') { a.corps = this.A.acteur('golem', { ech: genre === 'colosse' ? 2.35 : .98 * taille, loco: genre === 'colosse' ? { av: 'Walk_Loop', ar: 'Walk_Loop', g: 'Walk_Loop', d: 'Walk_Loop' } : {} }); a.haut = genre === 'colosse' ? 5.4 : 2.5 * taille; this.scene.add(a.corps.g); }
     else if (genre === 'bobine') { a.mesh = this.met(this.bobineGeo(), {}); a.haut = 2.3; }
     else if (type === 't') { a.mesh = this.met(this.geo.tour, { equipe: this.couleur(eq) }); a.haut = 7; a.flamme = 1; }

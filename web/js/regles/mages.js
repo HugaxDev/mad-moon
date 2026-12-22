@@ -131,7 +131,7 @@ export const MAGES = {
     passif: ['Rivets', 'Chaque mage que tu touches avec un sort te donne un petit bouclier.'],
     A: { nom: 'Poing-fusée', txt: 'Ton poing part comme un boulet : il assomme le premier ennemi et te le ramène.', v: 'ligne', p: 11, r: .9, cd: 9, w: .22, ia: 'capture',
       f(S, h, tx, tz, k) { const [dx, dz] = dir(h, tx, tz); S.tir(h, { n: 'poing', el: 'fer', dx, dz, v: 23, r: .9, p: 11, touche: c => { S.degats(h, c, 105 * k, 'fer'); S.rivet(h, c); S.etat(c, 'stun', part(h, k, 1) ? 1 : .6, 1, h); S.ev({ e: 'fil', a: h.id, b: c.id, d: .45, k: 'fer' }); if (c.type !== 'b' && c.type !== 't' && c.type !== 'c') S.recul(c, h.x - c.x, h.z - c.z, Math.max(0, Math.hypot(h.x - c.x, h.z - c.z) - 2), .32, true); if (part(h, k, 1)) { S.ev({ e: 'fx', n: 'enclume', x: +c.x.toFixed(1), z: +c.z.toFixed(1) }); S.rond(h, c.x, c.z, 2.8, o => o !== c && S.degats(h, o, 80, 'fer')); } } }); } },
-    B: { nom: 'Aimant', txt: 'Tu aimantes tout autour de toi : les ennemis et leurs tirs viennent sur toi.', v: 'soi', p: 0, r: 6, cd: 11, w: .2, ia: 'ultsoi',
+    B: { nom: 'Aimant', txt: 'Tu aimantes tout autour de toi : les ennemis et leurs tirs viennent sur toi.', v: 'soi', p: 0, r: 6, cd: 11, w: .2, ia: 'aimant',
       f(S, h, tx, tz, k) { S.ev({ e: 'fx', n: 'aimant', x: h.x, z: h.z, i: h.id, r: 6 }); for (const o of [...S.tirs]) if (o.eq !== h.eq && Math.hypot(o.x - h.x, o.z - h.z) < 6.5) { S.finTir(o, 'choc'); S.bouclier(h, h, 25, 3); } S.rond(h, h.x, h.z, 6, c => { S.degats(h, c, 85 * k, 'fer'); S.rivet(h, c); const d = Math.hypot(h.x - c.x, h.z - c.z); S.recul(c, h.x - c.x, h.z - c.z, Math.max(0, Math.min(3.6, d - 1.6)), .3); S.etat(c, 'lent', 1.4, .4, h); if (c.type !== 'h') { c.cible = h.id; c.taunt = S.t + 3; } }); S.reagit('fer', h.x, h.z, 5, h); if (part(h, k, 2)) S.apres(.9, () => { if (h.mort) return; S.ev({ e: 'fx', n: 'repulse', x: h.x, z: h.z, r: 6 }); S.rond(h, h.x, h.z, 6, c => { S.degats(h, c, 95, 'fer'); S.recul(c, c.x - h.x, c.z - h.z, 4, .3); S.etat(c, 'stun', .45, 1, h); }); }); } },
     C: { nom: 'Blindage', txt: 'Des plaques de fer couvrent toute ton équipe autour de toi.', v: 'soi', p: 0, r: 7, cd: 12, w: .08, ia: 'defense',
       f(S, h, tx, tz, k) { S.ev({ e: 'fx', n: 'blindage', x: h.x, z: h.z, r: 7 }); for (const a of S.amis(h.eq, h.x, h.z, 7, 'h')) { S.bouclier(h, a, (a === h ? 190 + h.pvm * .06 : 135) * k, 3.5); S.ev({ e: 'fx', n: 'plaques', x: a.x, z: a.z, i: a.id }); } S.etat(h, 'carapace', 1.6, 1, h); } },
@@ -200,5 +200,5 @@ export const ELS = {
 };
 
 // Équilibre mesuré par tools/regle.mjs (parties entre bots) : multiplie la vie et les dégâts
-export const BAL = { blaise: 0.891, ondine: 1.052, nivose: 1.041, pierrot: 0.851, volta: 0.961, mistral: 0.918, arlequin: 1.051, kage: 1.164, aurore: 1.045, vertige: 1.023, gustave: 1, melodie: 1 };
+export const BAL = { blaise: 0.869, ondine: 1.05, nivose: 1.041, pierrot: 0.831, volta: 0.968, mistral: 0.92, arlequin: 1.04, kage: 1.182, aurore: 1.049, vertige: 1.018, gustave: 1.035, melodie: 1 };
 for (const k in MAGES) MAGES[k].bal = BAL[k];

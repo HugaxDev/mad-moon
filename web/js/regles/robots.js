@@ -7,7 +7,7 @@ const BON = { 'glace+eau': 3, 'foudre+eau': 3, 'feu+eau': 1, 'terre+eau': 1, 'fe
 const VITT = { vague: 13, bulle: 15, lance: 26, tornade: 8.5, elastique: 27, loup: 17, shuriken: 21, orbe: 9 };
 
 export function pense(S, h) {
-  const N = NIVEAUX[h.bot] || NIVEAUX[1], C = h.cmd, I = h.ia, t = S.t; if (h.mort) { C.att = 0; C.mx = C.mz = 0; return; }
+  h.cmd.pos = null; const N = NIVEAUX[h.bot] || NIVEAUX[1], C = h.cmd, I = h.ia, t = S.t; if (h.mort) { C.att = 0; C.mx = C.mz = 0; return; }
   if (h.offre && t > h.offre.t + 1.5) { const o = h.offre; let k = Math.floor(S.al() * 3), best = -1; o.c.forEach((c, i) => { let n = S.al() * .8; if (o.type === 'magie') { const e = MAGES[c].el, m = MAGES[h.mage].el; n += Math.max(BON[m + '+' + e] || 0, BON[e + '+' + m] || 0) * .5; } else { const p = POUVOIRS[c]; n += p.noir ? .25 : .5; if (h.mage === 'pierrot' && p.m.pv > 0) n += .5; if (h.mage === 'volta' && p.m.cd) n += .4; } if (n > best) { best = n; k = i; } }); S.choisit(h, k); }
   if (t >= (I.p || 0)) { I.p = t + N.react * (.7 + S.al() * .6); decide(S, h, N); }
   esquive(S, h, N);

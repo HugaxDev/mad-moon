@@ -3,7 +3,8 @@ import * as THREE from '../../vendor/three.module.min.js';
 import { U, encre } from './encre.js'; import { G, ND } from './rendu.js'; import { F, C } from './effets.js';
 import { ELS, MAGES } from '../regles/mages.js'; import { COMBOS } from '../regles/partie.js'; import { FL } from '../regles/photo.js'; import { OBJETS } from '../regles/carte.js';
 const rnd = Math.random, hyp = Math.hypot, PI = Math.PI, al = (a, b) => a + rnd() * (b - a), lisse = x => x * x * (3 - 2 * x), clamp = (x, a, b) => Math.max(a, Math.min(b, x));
-export const PAL = { feu: ['#ffd24a', '#ff7a1f', '#e2321a'], eau: ['#e8ffff', '#4fd0dc', '#1b7f9c'], glace: ['#ffffff', '#a9e4ff', '#5aa8e0'], terre: ['#f0cf96', '#b98048', '#6e4a2e'], foudre: ['#ffffff', '#ffe14a', '#a06bff'], vent: ['#ffffff', '#bff0d2', '#6fcfa8'], gomme: ['#ffe0f0', '#ff6fb5', '#d42a86'], ombre: ['#e0483a', '#5b3a9a', '#1a1030'], lumiere: ['#ffffff', '#fff0a8', '#ffc24a'], gravite: ['#e8c8ff', '#b04bff', '#4a1f9a'] };
+const PAL_ = { feu: ['#ffd24a', '#ff7a1f', '#e2321a'], eau: ['#e8ffff', '#4fd0dc', '#1b7f9c'], glace: ['#ffffff', '#a9e4ff', '#5aa8e0'], terre: ['#f0cf96', '#b98048', '#6e4a2e'], foudre: ['#ffffff', '#ffe14a', '#a06bff'], vent: ['#ffffff', '#bff0d2', '#6fcfa8'], gomme: ['#ffe0f0', '#ff6fb5', '#d42a86'], ombre: ['#e0483a', '#5b3a9a', '#1a1030'], lumiere: ['#ffffff', '#fff0a8', '#ffc24a'], gravite: ['#e8c8ff', '#b04bff', '#4a1f9a'] };
+export const PAL = new Proxy(PAL_, { get: (o, k) => o[k] || o[{ caramel: 'feu', braise: 'feu', vapeur: 'eau', flaque: 'eau', blizzard: 'glace', banquise: 'glace', boue: 'terre', halo: 'lumiere' }[k]] || o.gravite });
 const NUM = { feu: 0, eau: 1, glace: 2, terre: 3, foudre: 4, vent: 5, gomme: 6, ombre: 7, lumiere: 8, gravite: 9 };
 const POUSS = ['#cbb79d', '#a08a76', '#e2d2b8'];
 

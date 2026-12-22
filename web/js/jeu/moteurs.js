@@ -13,6 +13,7 @@ export class Local {
   choisit(i) { this.S.choisit(this.h, i); }
   achete(k) { return this.S.achete(this.h, k); }
   vend(i) { this.S.vends(this.h, i); }
+  annule() { this.S.annule(this.h); }
   eveille(i) { this.S.eveille(this.h, i); }
   consomme(k) { this.S.consomme(this.h, k); }
   rappel() { this.S.rappel(this.h); }
@@ -27,5 +28,5 @@ export class EnLigne { // même chose par le réseau ; `salon` tient la connexio
   get ping() { return this.so.ping || 0; }
   cmd(c) { this.c = c; const t = performance.now(), k = `${c.mx.toFixed(2)},${c.mz.toFixed(2)},${c.att},${c.cible || 0}`; if (t - this.env < (k !== this.ck ? 45 : 110)) return; this.env = t; this.ck = k; this.so.envoie(['c', +c.mx.toFixed(2), +c.mz.toFixed(2), c.att, c.cap === null ? null : +capV(c.cap).toFixed(2), c.cible || 0, c.pos ? [+c.pos[0].toFixed(2), +c.pos[1].toFixed(2)] : null]); }
   lance(s, x, z, y) { this.so.envoie(['l', s, +x.toFixed(2), +z.toFixed(2), +y.toFixed(2)]); }
-  agit() { this.so.envoie(['x']); } monte(k) { this.so.envoie(['m', k]); } choisit(i) { this.so.envoie(['o', i]); } achete(k) { this.so.envoie(['b', k]); return true; } vend(i) { this.so.envoie(['v', i]); } eveille(i) { this.so.envoie(['e', i]); } consomme(k) { this.so.envoie(['k', k]); } rappel() { this.so.envoie(['r']); } quitte() { this.so.quitte(); }
+  agit() { this.so.envoie(['x']); } monte(k) { this.so.envoie(['m', k]); } choisit(i) { this.so.envoie(['o', i]); } achete(k) { this.so.envoie(['b', k]); return true; } vend(i) { this.so.envoie(['v', i]); } annule() { this.so.envoie(['z']); } eveille(i) { this.so.envoie(['e', i]); } consomme(k) { this.so.envoie(['k', k]); } rappel() { this.so.envoie(['r']); } quitte() { this.so.quitte(); }
 }

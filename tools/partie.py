@@ -18,7 +18,7 @@ if __name__=='__main__':
             vus[t]=vus.get(t,0)+1
             if vus[t]<3: print('[console]',m.type,t)
         g.on('console',con); g.on('pageerror',lambda e: print('[erreur]',str(e)[:900],(e.stack or '')[:900])); g.on('response',lambda r: print('[404]',r.url) if r.status==404 else None)
-        g.add_init_script(f"localStorage.setItem('mm',JSON.stringify({{mage:'{mage}',niv:1,q:{Q},nom:'Hugo',musique:0,sons:0,voix:false,auto:false}}));"+("localStorage.setItem('mm-lecons3','1')" if os.environ.get('LECON')!='1' else ''))
+        g.add_init_script(os.environ.get("AVANT","")+";"+f"localStorage.setItem('mm',JSON.stringify({{mage:'{mage}',niv:1,q:{Q},nom:'Hugo',musique:0,sons:0,voix:false,auto:false}}));"+("localStorage.setItem('mm-lecons3','1')" if os.environ.get('LECON')!='1' else ''))
         g.goto(f'http://127.0.0.1:{port}/index.html'); g.wait_for_function('window.pret===1',timeout=180000)
         if os.environ.get('ACCUEIL'): g.screenshot(path=sortie.replace('.png','_accueil.jpg'),type='jpeg',quality=88)
         g.click('#solo'); g.wait_for_selector('#go')

@@ -71,7 +71,7 @@ export const ARENE = { x: 0, z: -13, y: VILLE, r: 11.5 }, REPAIRES = [[0, -13], 
 export const LIENS = [{ k: 'asc', a: [0, 31.4, RUE], b: [0, 28, VILLE], d: 1.1 }, ...[-12.5, 12.5].map(x => ({ k: 'asc', a: [x, 5.9, VILLE], b: [x, 9.2, PONT], d: 1.1 })), ...[-14, 14].map(x => ({ k: 'asc', a: [x, 18.3, VILLE], b: [x, 15, PONT], d: 1.1 })), ...MAISONS.map(m => ({ k: 'echelle', m: m.i, a: [m.x - m.s * 2.4, m.z + m.s * 3.3, VILLE], b: [m.x - m.s * 2.4, m.z + m.s * 1.5, m.top], d: .9 }))].map((l, i) => ({ ...l, i }));
 // ce que la ville laisse sous la main : bornes à eau, braseros, bonbonnes de froid. Un sort les casse, la matière coule
 export const BORNES = []; for (const [k, x, z, y] of [['eau', 14, 41.8, RUE], ['feu', 33, 31.4, RUE], ['eau', 46, 41.8, RUE], ['froid', 58, 31.4, RUE], ['feu', 5.5, 31.2, RUE], ['eau', 9.5, -21, VILLE], ['feu', 9, -4.6, VILLE], ['froid', 30, -23.5, VILLE], ['eau', 30, -8.5, VILLE], ['feu', 43, -18, VILLE], ['eau', 20, 9.2, PONT], ['feu', 6, 15, PONT], ['froid', 38, 14.8, PONT], ['eau', 57, 14.8, PONT]]) for (const s of [-1, 1]) BORNES.push({ i: BORNES.length, k, x: x * s, z, y });
-export const VOIES = { rue: { y: RUE, p: [[-71, 34], [-62, 36.4], [62, 36.4], [71, 34]] }, pont: { y: PONT, p: [[-65, 12], [65, 12]] } };
+export const VOIES = { rue: { y: RUE, p: [[-71, 34], [-62, 36.4], [62, 36.4], [71, 34]] }, pont: { y: PONT, p: [[-65, 12], [64, 12], [68, 17.5]] } };
 
 // ---------- l'espace : où l'on marche, où l'on cogne, ce qu'on voit
 const C = 8, NX = Math.ceil(2 * X / C) + 1, NZ = Math.ceil((Z1 - Z0) / C) + 2, cel = (x, z) => Math.max(0, Math.min(NX - 1, (x + X) / C | 0)) + NX * Math.max(0, Math.min(NZ - 1, (z - Z0) / C | 0));

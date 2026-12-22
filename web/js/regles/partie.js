@@ -363,7 +363,7 @@ export class Partie {
     if (this.t > 60 || this.vague) this.gagneT(h);
     if (fige) return; if (h.prep && t >= h.prep.f) { const g = h.prep.go; h.prep = null; g(); }
     if (h.elan) return;
-    let v = h.vit; const E = h.et; if (E.root) v = 0; if (E.lent) v *= 1 - E.lent.v; if (E.vite) v *= 1 + E.vite.v; if (h.prep) v *= .45; if (h.ondeau && h.mage === 'ondine') v *= 1.25; if (t < (h.ralAtt || 0)) v *= .82;
+    let v = h.vit; const E = h.et; if (E.root) v = 0; if (E.lent) v *= 1 - E.lent.v; if (E.vite) v *= 1 + E.vite.v; if (h.prep) v *= .45; if (h.ondeau && h.mage === 'ondine') v *= 1.25; if (t < (h.ralAtt || 0)) v *= .82; h.ve = v;
     const q = hyp(C.mx, C.mz); if (q > .08) { const k = Math.min(1, q) * v * DT / q; h.x += C.mx * k; h.z += C.mz * k; if (t > h.tirT && !h.prep) h.cap = Math.atan2(C.mx, C.mz); }
     if (C.pos && t > (h.force || 0) && h.kt < t) { const dx = C.pos[0] - h.x, dz = C.pos[1] - h.z, d = hyp(dx, dz); if (d < 3.2) { h.x += dx * .5; h.z += dz * .5; } }
     if (C.att && t >= h.tirT && !h.prep) { h.ralAtt = t + .3; this.frappe(h); }

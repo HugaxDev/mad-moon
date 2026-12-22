@@ -6,3 +6,4 @@ node_modules/
 __pycache__/
 *.blend
 *.blend1
+web/_*.html

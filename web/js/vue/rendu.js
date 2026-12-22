@@ -86,7 +86,7 @@ export class Rendu {
     const r = this.r, c = this.cam; r.info.reset(); this.n++; c.updateMatrixWorld(); U.uCam.value.setFromMatrixPosition(c.matrixWorld); G.uInv.value.multiplyMatrices(c.matrixWorld, c.projectionMatrixInverse);
     // l'ombre suit la vue, calée sur ses propres pixels
     const L = this.lampe, S = U.uSol.value, pas = this.po * 2 / L.shadow.mapSize.x * 4; const tx = Math.round(cx / pas) * pas, tz = Math.round(cz / pas) * pas; L.target.position.set(tx, 0, tz); L.position.set(tx + S.x * 60, S.y * 60, tz + S.z * 60); r.shadowMap.autoUpdate = false; if (this.qualite > 0 || this.n % 2) r.shadowMap.needsUpdate = true;
-    r.setRenderTarget(this.rs); r.setClearColor(0x000000, 0); r.clear(); r.render(this.scene, c);
+    r.setRenderTarget(this.rs); r.setClearColor(this.fondC || 0x000000, this.fondC === undefined ? 0 : .9); r.clear(); r.render(this.scene, c);
     r.setRenderTarget(this.rf); r.setClearColor(0, 0); r.clear(true, false, false); r.render(this.fx, c);
     this.passe(this.mB, this.a1); this.flou(this.a1, this.a2); this.mF.uniforms.t.value = this.a1.texture; this.mF.uniforms.d.value.set(1 / this.a1.width, 0); this.passe(this.mF, this.b1); this.flou(this.b1, this.b2); this.flou(this.b1, this.b2);
     this.passe(this.mI, null); if (this.sur) { r.setRenderTarget(null); r.render(this.sur, c); }

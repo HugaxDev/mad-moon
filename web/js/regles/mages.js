@@ -158,5 +158,5 @@ export const ELS = {
 };
 
 // Équilibre mesuré par tools/regle.mjs (parties entre bots) : multiplie la vie et les dégâts
-export const BAL = { blaise: 0.918, ondine: 1.036, nivose: 1.014, pierrot: 0.909, volta: 0.975, mistral: 0.934, arlequin: 1.042, kage: 1.117, aurore: 1.048, vertige: 1.008 };
+export const BAL = { blaise: 0.901, ondine: 1.044, nivose: 1.024, pierrot: 0.882, volta: 0.966, mistral: 0.919, arlequin: 1.06, kage: 1.131, aurore: 1.048, vertige: 1.026 };
 for (const k in MAGES) MAGES[k].bal = BAL[k];

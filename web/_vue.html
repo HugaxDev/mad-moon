@@ -1,9 +1,0 @@
-<!doctype html><meta charset=utf8><style>body{margin:0;background:#111;overflow:hidden}canvas{width:100vw;height:100vh;display:block}</style><canvas id=c></canvas><script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script><script type="module">
-import * as THREE from './vendor/three.module.min.js'; import { GLTFLoader } from './vendor/loaders/GLTFLoader.js'; import { Rendu, G } from './js/vue/rendu.js'; import { U } from './js/vue/encre.js'; import { Monde } from './js/vue/monde.js';
-const T = new THREE.TextureLoader(), ch = u => T.loadAsync('assets/' + u); const [b, e, p, d] = await Promise.all(['bruit.png', 'eventail.jpg', 'paves.jpg', 'dalles.jpg'].map(ch)); b.wrapS = b.wrapT = THREE.RepeatWrapping; U.tBruit.value = b;
-const glb = await new GLTFLoader().loadAsync('assets/decor.glb'); const R = new Rendu(document.getElementById('c'), 2); R.taille(innerWidth, innerHeight, devicePixelRatio); const M = new Monde(R.scene, glb, { eventail: e, paves: p, dalles: d });
-window.R = R; window.M = M; window.U = U; window.G = G; window.THREE = THREE; let t = 0;
-window.cam = (x, y, z, a, b2, c) => { R.cam.position.set(x, y, z); R.cam.lookAt(a, b2, c); R.cam.updateMatrixWorld(); window.cible = [a, c]; };
-window.pas = (n, dt = 1 / 30) => { for (let i = 0; i < n; i++) { t += dt; U.uT.value = t; M.champ.maj(dt, t); M.maj(dt, t, R.cam); M.ambiance(dt, t); } R.rendre(window.cible[0], window.cible[1]); return R.r.info.render.triangles + ' tri ' + R.r.info.render.calls; };
-cam(-30, 7, 26, -10, 2, 12); console.log(pas(2)); window.pret = 1;
-</script>

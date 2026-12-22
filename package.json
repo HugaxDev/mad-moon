@@ -1,0 +1,1 @@
+{"name":"mad-moon","private":true,"type":"module","scripts":{"serveur":"esbuild serveur/worker.js --bundle --minify --format=esm --charset=utf8 --outfile=build/worker.js","dev":"wrangler dev"},"devDependencies":{"esbuild":"^0.25.0"}}

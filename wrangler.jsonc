@@ -1,0 +1,8 @@
+{
+  "name": "mad-moon",
+  "main": "serveur/worker.js",
+  "compatibility_date": "2026-04-08",
+  "assets": { "directory": "./web", "binding": "ASSETS", "run_worker_first": true },
+  "durable_objects": { "bindings": [{ "name": "SALLES", "class_name": "Salle" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Salle"] }]
+}

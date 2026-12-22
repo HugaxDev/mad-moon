@@ -5,6 +5,7 @@ export const NL = 8; // lampes dynamiques
 export const U = { // uniforms partagés par toutes les matières
   tBruit: { value: null }, uT: { value: 0 }, uLum: { value: new THREE.Color(1.02, .98, .9) }, uOmb: { value: new THREE.Color(.34, .36, .62) }, uAmbH: { value: new THREE.Color(.16, .2, .34) }, uAmbB: { value: new THREE.Color(.2, .11, .12) },
   uSol: { value: new THREE.Vector3(.4, .8, .45).normalize() }, uRim: { value: new THREE.Color(.55, .7, 1) }, uCam: { value: new THREE.Vector3() }, uHero: { value: new THREE.Vector3(0, -99, 0) },
+  uCoupe: { value: new THREE.Vector4(0, 0, 1, 1) }, uCoupeK: { value: 0 }, // maison ouverte comme une maison de poupée
   uLampe: { value: Array.from({ length: NL }, () => new THREE.Vector4(0, -99, 0, .1)) }, uLampeC: { value: Array.from({ length: NL }, () => new THREE.Color(0, 0, 0)) }, uHach: { value: .5 },
 };
 
@@ -115,9 +116,19 @@ varying vec4 vI; // brûlure, dégâts, ton, équipe
 #ifdef SBIRE
 varying vec4 vVie;
 #endif
+#ifdef COUPE
+uniform vec4 uCoupe; uniform float uCoupeK;
+#endif
 ${LUMIERE}
 float bayer(vec2 p){ p=floor(mod(p,4.)); float a=mod(p.x*2.+p.y*3.+floor(p.y*.5)*1.,4.); return fract(sin(dot(p,vec2(12.989,78.233)))*43758.5453); }
 void main(){
+  #ifdef COUPE
+  if(uCoupeK>0.){ vec2 q=abs(vP.xz-uCoupe.xy)-uCoupe.zw-1.9; if(max(q.x,q.y)<0.){ vec2 dc=normalize(uCam.xz-uHero.xz); float av=dot(vP.xz-uHero.xz,dc); float lim=mix(13.,mix(2.7,.6,smoothstep(.7,1.5,av)),uCoupeK*uCoupeK*(3.-2.*uCoupeK)); if(vP.y>lim) discard;
+  #ifdef INST
+  if(!gl_FrontFacing){ gl_FragColor=vec4(.2,.1,.22,.5); return; }
+  #endif
+  } }
+  #endif
   vec3 N=normalize(vN); if(!gl_FrontFacing) N=-N; vec4 k=vC;
   #ifdef CARTE
   vec4 tx=texture2D(tCarte,vU); k.rgb*=tx.rgb;
@@ -169,7 +180,7 @@ void main(){
 
 const cache = {};
 export function encre(o = {}) {
-  const def = {}; if (o.inst) def.INST = 1; if (o.sbire) def.SBIRE = 1; if (o.carte) def.CARTE = 1; if (o.occulte) def.OCCULTE = 1; if (o.vent) def.VENT = 1; if (o.bete) def.BETE = 1; if (o.nage) def.NAGE = 1; if (o.equipe) def.EQUIPE = 1; if (o.lune) def.LUNE = 1; if (o.tuile) { def.TUILE = 1; def.CARTE = 1; }
+  const def = {}; if (o.inst) def.INST = 1; if (o.sbire) def.SBIRE = 1; if (o.carte) def.CARTE = 1; if (o.occulte) def.OCCULTE = 1; if (o.vent) def.VENT = 1; if (o.bete) def.BETE = 1; if (o.nage) def.NAGE = 1; if (o.equipe) def.EQUIPE = 1; if (o.lune) def.LUNE = 1; if (o.coupe) def.COUPE = 1; if (o.tuile) { def.TUILE = 1; def.CARTE = 1; }
   const m = new THREE.ShaderMaterial({ vertexShader: SOMMET, fragmentShader: FRAGMENT, defines: def, lights: true, vertexColors: o.vc !== false, side: o.double ? THREE.DoubleSide : THREE.FrontSide,
     uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.lights), ...U, uTeinte: { value: new THREE.Color(o.teinte || '#ffffff') }, uId: { value: o.id || 0 }, uRimF: { value: o.rim ?? .25 }, uGlow: { value: o.glow ?? 1 }, uCos: { value: 0 }, uEtat: { value: new THREE.Vector4(0, 0, 0, 0) }, uEpais: { value: 0 }, tCarte: { value: o.carte || o.tuile || null }, uVie: { value: new THREE.Vector4() }, uPiv: { value: new THREE.Vector4(...(o.bete || [0, 0, 0, 0])) }, uEq: { value: new THREE.Color(...(o.equipe || [1, 1, 1])) } } });
   m.blending = THREE.NoBlending; return m;

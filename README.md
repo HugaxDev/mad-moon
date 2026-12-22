@@ -10,6 +10,7 @@ Trois mages contre trois, dans un Paris de théâtre qui casse pour de vrai, sou
 - `web/js/vue/` : le rendu three.js, le trait d'encre, les sorts, la destruction, la Lune.
 - `web/js/jeu/` : commandes tactiles, clavier et souris, interface, sons, salle entre amis, journal de fin.
 - `serveur/worker.js` : un Worker Cloudflare et un Durable Object par salle (6 joueurs, les places vides sont tenues par des robots).
+- `serveur/comptes.js` : les comptes et la carrière (base D1).
 - `tools/` : modèles 3D (Blender), animations, affiches, bruitages, et les tests (`equilibre.mjs`, `endurance.py`, `marathon.py`, `duo.py`).
 - `kaggle/` : musiques et voix.
 - `CONCEPTION.md` : le concept et les règles. `CREDITS.md` : tout ce qui vient d'ailleurs.

@@ -5,7 +5,7 @@ const PLEIN = 'varying vec2 v; void main(){ v=uv; gl_Position=vec4(position.xy,0
 const quad = new THREE.Mesh(new THREE.BufferGeometry(), null); quad.geometry.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)); quad.geometry.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 2, 0, 0, 2], 2)); quad.frustumCulled = false;
 const sceneQ = new THREE.Scene(); sceneQ.add(quad); const camQ = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 export const ND = 3; // territoires affichés à la fois
-export const FX = { tProf: { value: null }, uPV: { value: new THREE.Vector2(.1, 500) }, uRes: { value: new THREE.Vector2(1, 1) }, uT: U.uT, tBruit: U.tBruit }; // partagé avec les effets
+export const FX = { tProf: { value: null }, uPV: { value: new THREE.Vector2(.1, 500) }, uRes: { value: new THREE.Vector2(1, 1) }, uT: U.uT, tBruit: U.tBruit, uHero: U.uHero }; // partagé avec les effets
 export const PROF = /*glsl*/`uniform sampler2D tProf; uniform vec2 uPV,uRes; float lin(float z){ return uPV.x*uPV.y/(uPV.y-z*(uPV.y-uPV.x)); } float devant(float z,float doux){ float d=lin(texture2D(tProf,gl_FragCoord.xy/uRes).x); return clamp((d-z)/doux,0.,1.); }`;
 
 export const G = { // réglages d'impression, animés par la partie
@@ -35,7 +35,7 @@ void main(){
   // --- brume d'air
   float f=1.-exp(-pow(d0/uDist,1.6)); vec3 br=mix(uBrume2,uBrume,smoothstep(-.02,.16,dir.y)); if(d0<uPV.y*.9) c=mix(c,br,lune?min(f,.12):f*.92);
   // --- territoires : l'intérieur est réimprimé dans une autre encre
-  for(int i=0;i<${ND};i++){ vec4 D=uDom[i]; if(D.w<=0.) continue; vec2 q=P.xz-D.xy; float r=length(q); float R=D.z*D.w; bool ciel=d0>uPV.y*.5; float dedansCam=step(length(uCam.xz-D.xy),R+2.5); float m=ciel?dedansCam:smoothstep(R,R-.25,r); if(m<=0.) continue; if(!ciel) for(int j=0;j<7;j++){ vec4 H=uGens[j]; vec3 h=P-H.xyz; if(h.y>.1&&h.y<2.5*H.w&&dot(h.xz,h.xz)<.62*H.w*H.w) m*=.22; } float l=lum(c); vec3 k=c; float ty=uDomT[i]; float g=texture2D(tBruit,gl_FragCoord.xy/256.).g;
+  float couv=0.; for(int i=0;i<${ND};i++){ vec4 D=uDom[i]; if(D.w<=0.) continue; vec2 q=P.xz-D.xy; float r=length(q); float R=D.z*D.w; bool ciel=d0>uPV.y*.5; float dedansCam=step(length(uCam.xz-D.xy),R+2.5); float m=ciel?dedansCam:smoothstep(R,R-.25,r); if(m<=0.) continue; if(!ciel) for(int j=0;j<7;j++){ vec4 H=uGens[j]; vec3 h=P-H.xyz; if(h.y>.1&&h.y<2.5*H.w&&dot(h.xz,h.xz)<.62*H.w*H.w) m*=.22; } { float m0=m; m*=1.-.62*couv; couv=max(couv,m0); } float l=lum(c); vec3 k=c; float ty=uDomT[i]; float g=texture2D(tBruit,gl_FragCoord.xy/256.).g;
     if(ty<.5){ k=mix(vec3(.05,.03,.16),vec3(1.,.72,.45),smoothstep(.05,.9,l))*1.1; } // feu : nuit de fête
     else if(ty<1.5){ k=mix(vec3(.03,.13,.24),vec3(.55,.95,.95),smoothstep(.0,.8,l)); }
     else if(ty<2.5){ k=mix(vec3(.07,.2,.44),vec3(.84,.95,1.),smoothstep(.02,.95,l)); }

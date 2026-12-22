@@ -4,13 +4,22 @@ export const RUE = 22;       // rue nord z=-22, rue sud z=+22
 
 // Moitié droite (équipe 1), le reste par symétrie.
 const demi = [
-  { x: 20, z: -10, w: 10, d: 9, h: 3, t: 'maison' }, { x: 20, z: 10, w: 10, d: 9, h: 2, t: 'maison' },
-  { x: 34, z: -10, w: 9, d: 9, h: 2, t: 'maison' }, { x: 34, z: 10, w: 9, d: 9, h: 3, t: 'maison' },
+  { x: 20, z: -10, w: 10, d: 9, h: 3, t: 'maison', u: 'banque' }, { x: 20, z: 10, w: 10, d: 9, h: 2, t: 'maison', u: 'quinc' },
+  { x: 34, z: -10, w: 9, d: 9, h: 2, t: 'maison', u: 'pharma' }, { x: 34, z: 10, w: 9, d: 9, h: 3, t: 'maison', u: 'cabaret' },
   { x: 5.5, z: -14, w: 7, d: 4.5, h: 1, t: 'arcade' },
 ];
 export const MAISONS = [];
-for (const m of demi) { MAISONS.push({ ...m }); MAISONS.push({ ...m, x: -m.x, z: -m.z }); }
-MAISONS.forEach((m, i) => { m.i = i; m.pv = m.h === 1 ? 700 : 750 + m.h * 350; });
+for (const m of demi) { MAISONS.push({ ...m, s: 1 }); MAISONS.push({ ...m, x: -m.x, z: -m.z, s: -1 }); }
+// Une maison est creuse : deux entrées face à face (côté rue, côté place), des meubles contre les murs de côté.
+export const PORTE = 1.9, EPM = .8, EPF = .3; // demi-ouverture, épaisseur des murs meublés, des murs de façade
+MAISONS.forEach((m, i) => {
+  m.i = i; m.pv = m.h === 1 ? 700 : 1500 + m.h * 560; const hw = m.w / 2, hd = m.d / 2; if (!m.u) { m.murs = [[m.x, m.z, hw, hd]]; return; } const o = PORTE * m.w / 10, l = (hw - o) / 2;
+  m.murs = [[m.x - hw + EPM / 2, m.z, EPM / 2, hd], [m.x + hw - EPM / 2, m.z, EPM / 2, hd]]; for (const a of [-1, 1]) for (const b of [-1, 1]) m.murs.push([m.x + a * (o + l), m.z + b * (hd - EPF / 2), l, EPF / 2]);
+});
+// Ce qu'on trouve dedans. x, z : l'objet ; X, Z : où se tenir pour le fouiller
+export const BUTINS = []; const DANS = { banque: [['coffre', 1, 0], ['tiroir', -1, -2.5], ['tiroir', -1, 2.5]], quinc: [['caisse', 1, -2.3], ['caisse', -1, 2.3], ['tiroir', 1, 2.5]], pharma: [['bocal', 1, -2], ['bocal', -1, 2], ['tiroir', -1, -2.4]], cabaret: [['trappe', .5, 0], ['tiroir', -1, -2.4], ['tiroir', -1, 2.4]] };
+for (const m of MAISONS) if (m.u) for (const [k, a, z] of DANS[m.u]) { const c = m.w / 2, x = k === 'trappe' ? c - 2.2 : a * (c - .5), X = k === 'trappe' ? x : a * (c - 1.7); BUTINS.push({ i: BUTINS.length, m: m.i, k, x: m.x + x * m.s, z: m.z + z * m.s, X: m.x + X * m.s, Z: m.z + z * m.s, s: m.s }); }
+export const dedans = (x, z, etat) => { for (const m of MAISONS) if (m.u && etat.maisons[m.i] && Math.abs(x - m.x) < m.w / 2 - .1 && Math.abs(z - m.z) < m.d / 2 - .15) return m.i; return -1; };
 
 // Petits objets qui réagissent : citernes (eau) et becs de gaz (feu)
 const objDemi = [
@@ -63,7 +72,7 @@ export function dansBoite(x, z, r, bx, bz, hw, hd) {
 // Obstacles vivants : `etat.maisons[i]` (vrai = debout), `etat.murs` (murs de glace, piliers : cercles)
 export function pousse(x, z, r, etat) {
   for (let k = 0; k < 2; k++) {
-    for (const m of MAISONS) if (etat.maisons[m.i]) { const p = horsBoite(x, z, r, m.x, m.z, m.w / 2, m.d / 2); if (p) { x = p[0]; z = p[1]; } }
+    for (const m of MAISONS) if (etat.maisons[m.i] && Math.abs(x - m.x) < m.w / 2 + r && Math.abs(z - m.z) < m.d / 2 + r) for (const b of etat.plein ? [[m.x, m.z, m.w / 2, m.d / 2]] : m.murs) { const p = horsBoite(x, z, r, b[0], b[1], b[2], b[3]); if (p) { x = p[0]; z = p[1]; } }
     for (const m of MURS) { const p = horsBoite(x, z, r, m[0], m[1], m[2], m[3]); if (p) { x = p[0]; z = p[1]; } }
     for (const c of etat.ronds) {
       const dx = x - c.x, dz = z - c.z, R = r + c.r, d2 = dx * dx + dz * dz;
@@ -73,7 +82,7 @@ export function pousse(x, z, r, etat) {
   return [Math.max(-L + r, Math.min(L - r, x)), Math.max(-H + r, Math.min(H - r, z))];
 }
 export function bloque(x, z, r, etat) { // un tir touche-t-il un mur ? rend l'indice de maison, -1 si mur fixe, -2 si rien
-  for (const m of MAISONS) if (etat.maisons[m.i] && dansBoite(x, z, r, m.x, m.z, m.w / 2, m.d / 2)) return m.i;
+  for (const m of MAISONS) if (etat.maisons[m.i] && dansBoite(x, z, r, m.x, m.z, m.w / 2, m.d / 2)) for (const b of m.murs) if (dansBoite(x, z, r, b[0], b[1], b[2], b[3])) return m.i;
   for (const m of MURS) if (dansBoite(x, z, r, m[0], m[1], m[2], m[3])) return -1;
   return Math.abs(x) > L || Math.abs(z) > H ? -1 : -2;
 }
@@ -82,11 +91,11 @@ export function bloque(x, z, r, etat) { // un tir touche-t-il un mur ? rend l'in
 const GW = L * 2, GH = H * 2;
 export class Grille {
   constructor() { this.m = new Uint8Array(GW * GH); this.g = new Float32Array(GW * GH); this.v = new Uint32Array(GW * GH); this.p = new Int32Array(GW * GH); this.tour = 0; }
-  maj(etat) {
+  maj(etat, plein) { // plein : pour les gros, une maison reste un bloc
     const vide = { maisons: etat.maisons, ronds: etat.ronds.filter(r => r.fixe) };
     for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) {
       const x = i - L + .5, z = j - H + .5; let b = 0;
-      for (const m of MAISONS) if (vide.maisons[m.i] && dansBoite(x, z, .75, m.x, m.z, m.w / 2, m.d / 2)) { b = 1; break; }
+      for (const m of MAISONS) if (vide.maisons[m.i] && dansBoite(x, z, .75, m.x, m.z, m.w / 2, m.d / 2) && (plein || m.murs.some(q => dansBoite(x, z, .75, q[0], q[1], q[2], q[3])))) { b = 1; break; }
       if (!b) for (const m of MURS) if (dansBoite(x, z, .75, m[0], m[1], m[2], m[3])) { b = 1; break; }
       if (!b) for (const c of vide.ronds) if ((x - c.x) ** 2 + (z - c.z) ** 2 < (c.r + .7) ** 2) { b = 1; break; }
       this.m[j * GW + i] = b;

@@ -17,7 +17,7 @@ class P:
         n0=len(s.bm.verts); g=bmesh.ops.create_cube(s.bm,size=1)['verts']; bmesh.ops.scale(s.bm,vec=(w,d,h),verts=g)
         if b and (max(w,d,h)<.62 or min(w,d,h)<.19): b=0
         if b: 
-            e=list({e for v in g for e in v.link_edges}); r=bmesh.ops.bevel(s.bm,geom=e,offset=min(b,min(w,d,h)*.45),segments=seg,affect='EDGES',profile=.5); g=[v for v in s.bm.verts if v.index==-1 or v.index>=n0]; s.bm.verts.index_update(); g=list(s.bm.verts)[n0:]
+            e=list({e for v in g for e in v.link_edges}); g=list(bmesh.ops.bevel(s.bm,geom=e,offset=min(b,min(w,d,h)*.45),segments=seg,affect='EDGES',profile=.5)['verts'])
         if rot: bmesh.ops.rotate(s.bm,cent=(0,0,0),matrix=Matrix.Rotation(rot[1],3,rot[0]),verts=g)
         bmesh.ops.translate(s.bm,vec=(x,y,z),verts=g); s.bm.verts.index_update(); return s.fini(g,c,id)
     def cone(s,x,y,z,r1,r2,h,c,id=.5,n=10,axe=None,cap=True):
@@ -299,6 +299,196 @@ for s_ in(-1,1):
     p.boule(s_*.28,-2.27,2.0,.17,(1.,.85,.2),1.,10); p.boule(s_*.29,-2.42,2.0,.07,NOIR,.5,6); p.boite(s_*.29,-2.33,2.2,.4,.2,.1,MA,.4,0,('Y',s_*.35)); p.boule(s_*.62,-1.5,2.25,.2,PEAU,.42,8,(1,.5,1)); p.cone(s_*.24,-2.52,1.34,.055,.0,.3,(.98,.95,.85),.7,6,('X',math.pi)); p.cone(s_*.2,-2.5,1.28,.05,.0,.22,(.98,.95,.85),.7,6)
 for k in range(6): p.cone(-.2+k*.08,-2.6,1.36,.03,.0,.12,(.98,.95,.85),.7,5,('X',math.pi))
 p.ecrit('tarasque',45)
+# ================= LES MAISONS PAR DEDANS : quatre entrées, quatre décors, et ce qu'on y fouille
+# Avant d'un meuble = -Y. dans(p,f,x,z,face) le pose en x, z (repère du jeu), tourné vers l'intérieur.
+MARB=(.90,.87,.80); MARBV=(.16,.36,.32); MARBN=(.17,.15,.2); VELR=(.62,.08,.12); VELR2=(.45,.04,.09); BOISF=(.36,.21,.13); VERRE=(.55,.85,.72); CUIV=(.80,.42,.22); ACIER=(.45,.50,.58); BLANCP=(.93,.95,.90)
+def dans(p,f,x,z,face=0,*a):
+    n0=set(p.bm.verts); f(p,*a); g=[v for v in p.bm.verts if v not in n0]
+    if face: bmesh.ops.rotate(p.bm,cent=(0,0,0),matrix=Matrix.Rotation(face,3,'Z'),verts=g)
+    p.bouge(g,(x,-z,0))
+DR,GA=-math.pi/2,math.pi/2 # contre le mur de droite, contre le mur de gauche
+def engr(p,x,y,z,r,c,id=.62,n=10,ep=.12,axe='Y'):
+    n0=set(p.bm.verts); p.cone(0,0,0,r*.82,r*.82,ep,c,id,20 if r>.25 else 10); p.cone(0,0,0,r*.3,r*.3,ep*1.5,NOIR,.5,12 if r>.25 else 6)
+    for i in range(n): a=i*2*math.pi/n; g=p.boite(0,0,0,r*.3,r*.34,ep,c,id,0); bmesh.ops.rotate(p.bm,cent=(0,0,0),matrix=Matrix.Rotation(a,3,'Z'),verts=g); p.bouge(g,(math.cos(a)*r*.88,math.sin(a)*r*.88,0))
+    g=[v for v in p.bm.verts if v not in n0]
+    if axe=='Y': bmesh.ops.rotate(p.bm,cent=(0,0,0),matrix=Matrix.Rotation(math.pi/2,3,'X'),verts=g)
+    if axe=='X': bmesh.ops.rotate(p.bm,cent=(0,0,0),matrix=Matrix.Rotation(math.pi/2,3,'Y'),verts=g)
+    p.bouge(g,(x,y,z))
+WE,OE,HE=5.,3.8,2.46
+def entree(nom,c,c2,emb):
+    p=P(); lat=(WE-OE)/2
+    for s in(-1,1):
+        x=s*(OE/2+lat/2); p.boite(x,0,H/2,lat+.01,.26,H,c,.44,.02); p.boite(x,-.17,1.3,lat*.62,.14,2.1,c2,.46,.03); p.boite(x,-.12,.14,lat+.04,.3,.28,PIERRE,.22,.03); p.boite(x,-.19,2.5,lat*.8,.22,.16,OR,.6,.03); p.boule(x,-.27,2.02,.13,VITRE,1.,8); p.tube([(x,-.16,1.7),(x,-.3,1.76),(x,-.27,1.9)],.028,LAITON,.62,5)
+    p.boite(0,0,(HE+H)/2,OE+.02,.3,H-HE,c,.44,.02); p.boite(0,-.19,2.74,3.3,.1,.36,c2,.46,.03)
+    for z in(2.54,2.94): p.boite(0,-.25,z,3.42,.05,.05,OR,.6,0)
+    p.boite(0,-.16,2.99,WE,.4,.1,PIERRE,.22,.03); p.boite(0,-.08,.03,OE,.5,.06,PIERRE,.24,.01)
+    for s in(-1,1): # rideaux ou vantaux ouverts, rabattus dedans
+        p.boite(s*(OE/2-.05),.55,1.18,.07,.95,2.3,c2,.41,.02); p.boite(s*(OE/2-.095),.55,1.55,.03,.7,1.2,VITRE,1.,0); p.boule(s*(OE/2-.12),.95,1.05,.05,OR,.6,8)
+    # médaillon au-dessus de la porte, et enseigne en drapeau
+    n0=set(p.bm.verts); emb(p); g=[v for v in p.bm.verts if v not in n0]; p.bouge(g,(0,-.42,3.55)); p.boite(0,-.16,3.2,.5,.3,.4,PIERRE,.24,.04); p.ecrit(nom)
+def e_banque(p): p.cone(0,0,0,.62,.62,.16,OR,.6,26,('X',math.pi/2)); p.cone(0,-.05,0,.5,.5,.12,(1.,.78,.3),.63,26,('X',math.pi/2)); p.bouge(p.plaque([(math.cos(a)*.36,math.sin(a)*.36) for a in[math.radians(50+i*26) for i in range(11)]]+[(.13+math.cos(a)*.27,math.sin(a)*.27) for a in[math.radians(292-i*22.5) for i in range(1,10)]],.06,(.55,.33,.08),.66),(0,-.13,0))
+def e_quinc(p): engr(p,0,0,0,.66,CUIV,.62,12,.16); engr(p,.62,.02,-.42,.34,ACIER,.58,9,.14); p.boite(-.1,-.16,-.02,.11,.09,1.25,BOIS,.66,.02,('Y',.6)); p.boite(.24,-.16,.49,.5,.2,.22,ACIER,.56,.03,('Y',.6))
+def e_pharma(p):
+    VP=(.12,.62,.36); p.cone(0,.03,0,.66,.66,.12,BLANCP,.42,26,('X',math.pi/2)); p.boite(0,-.08,0,.3,.14,1.02,VP,.55,.02); p.boite(0,-.08,0,1.02,.14,.3,VP,.55,.02); p.boite(0,-.16,0,.12,.03,.8,(.6,1.,.7),1.,0); p.boite(0,-.16,0,.8,.03,.12,(.6,1.,.7),1.,0)
+def e_cabaret(p):
+    for s,c,h in((-1,BLANCP,1),(1,OR,-1)):
+        g=p.boule(0,0,0,.42,c,.6 if s>0 else .7,14,(.86,.32,1.1)); bmesh.ops.rotate(p.bm,cent=(0,0,0),matrix=Matrix.Rotation(s*.28,3,'Y'),verts=g); p.bouge(g,(s*.36,s*-.03,s*.05))
+        for e in(-1,1): p.boule(s*.36+e*.15,-.13-.03*s,.13+s*.05,.075,NOIR,.5,7,(1.2,.6,.7))
+        p.tube([(s*.36-.2,-.14,-.17+s*.05+.07*h),(s*.36,-.17,-.17+s*.05-.07*h),(s*.36+.2,-.14,-.17+s*.05+.07*h)],.035,NOIR,.5,5)
+    for s in(-1,1): p.tube([(s*.7,0,.3),(s*.95,-.05,0),(s*.8,-.02,-.4),(s*1.,0,-.7)],.06,VELR,.36,5,.02)
+entree('ent_banque',(.16,.30,.28),(.10,.2,.19),e_banque); entree('ent_quinc',(.50,.26,.13),(.34,.17,.09),e_quinc); entree('ent_pharma',(.72,.80,.72),(.16,.42,.33),e_pharma); entree('ent_cabaret',(.45,.08,.13),(.25,.05,.15),e_cabaret)
+
+def applique(p,z=2.05): p.boite(0,-.06,z,.14,.08,.3,LAITON,.62,.02); p.tube([(0,-.08,z-.05),(0,-.24,z-.08),(0,-.26,z+.05)],.022,LAITON,.62,5); p.boule(0,-.26,z+.15,.12,VITRE,1.,9)
+def lambris(p,l,c,c2,h=2.7,pil=OR): # habillage de mur
+    p.boite(0,-.03,h/2,l,.06,h,c,.3,0); n=max(1,round(l/1.1))
+    for i in range(n): p.boite((i+.5)*l/n-l/2,-.075,.55,l/n-.18,.04,.8,c2,.33,.01); p.boite((i+.5)*l/n-l/2,-.075,1.75,l/n-.18,.04,1.25,c2,.35,.01)
+    p.boite(0,-.09,1.08,l,.1,.08,pil,.6,.01); p.boite(0,-.08,.1,l,.12,.2,c2,.37,.01); p.boite(0,-.08,h,l,.16,.1,pil,.61,.01)
+def grille(p,l): # comptoir de banque, grille de laiton
+    p.boite(0,-.32,.5,l,.56,1.,BOISF,.4,.03); p.boite(0,-.33,1.04,l+.1,.66,.08,MARBN,.5,.02)
+    n=round(l/.14)
+    for i in range(n+1): x=-l/2+i*l/n; p.tube([(x,-.52,1.08),(x,-.52,1.92)],.013,LAITON,.62,4)
+    for z in(1.1,1.62,1.94): p.boite(0,-.52,z,l,.05,.05,OR,.6,0)
+    for i in range(int(l/1.1)): x=-l/2+.55+i*1.1; p.boite(x,-.62,.5,.8,.04,.66,(.46,.28,.16),.42,.01); p.boite(x,-.55,1.32,.34,.06,.36,BOISF,.44,.01); p.boule(x,-.35,1.16,.07,(.2,.7,.4),1.,7)
+def lingots(p):
+    p.boite(0,-.28,.12,1.1,.5,.24,BOISF,.4,.02)
+    for r,n in((0,4),(1,3),(2,2)):
+        for i in range(n): p.boite((i-(n-1)/2)*.26,-.28,.31+r*.13,.23,.42,.12,(1.,.74,.2) if (i+r)%2 else (.92,.62,.14),.6+.01*((i+r)%3),.02)
+def plante(p,h=1.): p.tour(0,-.3,0,[(.2,0),(.26,.3),(.29,.32),(.24,.36)],CUIV,.62,10); [p.tube([(0,-.3,.3),(math.cos(a)*.16,-.3+math.sin(a)*.16,.3+h*.6),(math.cos(a)*.42,-.3+math.sin(a)*.3,.3+h*(.55+.12*(k%3)))],.045,FEU1 if k%2 else FEU2,.8+.01*k,4,.008) for k,a in enumerate([i*.785 for i in range(8)])]
+def pendule(p): p.boite(0,-.2,1.1,.5,.34,2.2,BOISF,.4,.03); p.boite(0,-.38,.95,.3,.03,1.,(.2,.12,.1),.43,.01); p.cone(0,-.39,1.85,.19,.19,.04,(1.,.95,.75),1.,18,('X',math.pi/2)); p.cone(0,-.4,.8,.1,.1,.03,OR,.6,14,('X',math.pi/2)); p.tube([(0,-.4,.85),(0,-.4,1.4)],.014,OR,.6,4); p.boite(0,-.2,2.26,.62,.42,.14,OR,.6,.03); p.boite(.03,-.42,1.88,.02,.02,.13,NOIR,.5,0); p.boite(-.03,-.42,1.86,.1,.02,.02,NOIR,.5,0)
+p=P() # la banque (10 × 9)
+for x,f in((4.72,DR),(-4.72,GA)): dans(p,lambris,x,0,f,8.6,MARBV,(.11,.27,.25))
+for z in(-3.95,-1.3,1.3,3.95):
+    dans(p,lambda p:(p.boite(0,-.14,1.35,.3,.26,2.7,MARB,.24,.03),p.boite(0,-.16,.14,.4,.34,.28,OR,.6,.03),p.boite(0,-.16,2.56,.42,.36,.16,OR,.6,.03)),4.72,z,DR)
+dans(p,lingots,4.62,-2.6,DR); dans(p,lingots,4.62,2.6,DR); dans(p,applique,4.6,-1.3+.0,DR); dans(p,applique,4.6,1.3,DR); dans(p,grille,-4.66,0,GA,3.6); dans(p,pendule,-4.66,-3.65,GA); dans(p,plante,-4.66,3.7,GA)
+for z in(-2.,2.): dans(p,applique,-4.66,z,GA,2.25)
+for s in(-1,1):
+    for z,f in((4.2,math.pi),(-4.2,0)): dans(p,lambda p:(lambris(p,2.72,MARBV,(.11,.27,.25)),applique(p,2.15)),s*(4.72+1.95)/2,z,f)
+p.ecrit('int_banque')
+def rayon(p,l,quoi): # étagères garnies
+    p.boite(0,-.04,1.15,l,.05,2.3,BOISF,.4,0)
+    for s in(-1,1): p.boite(s*(l/2-.04),-.26,1.15,.08,.46,2.3,BOIS,.42,.01)
+    for k in range(5): p.boite(0,-.26,.08+k*.54,l,.46,.06,BOIS,.43+.004*k,.01)
+    for k in range(4):
+        x=-l/2+.22
+        while x<l/2-.16: x+=quoi(p,x,.11+k*.54)
+def q_quinc(p,x,z):
+    r=random.random(); C=[ROUGE,(.2,.4,.5),(.85,.6,.2),(.3,.5,.35),BOISC]; c=random.choice(C)
+    if r<.42: w=random.uniform(.2,.34); p.boite(x+w/2-.1,-.26,z+.13,w,.32,.26,c,.47+random.random()*.08,.01); p.boite(x+w/2-.1,-.43,z+.13,w*.5,.02,.1,BLANC,.42,0); return w+.06
+    if r<.6: engr(p,x+.06,-.28,z+.17,.17,CUIV if r<.52 else ACIER,.6,6,.07); return .42
+    if r<.88: p.cone(x+.02,-.26,z+.14,.1,.12,.28,ACIER if r<.8 else CUIV,.58,10); return .3
+    p.tube([(x,-.26,z+.04+.03*i) if i%2 else (x+.14,-.26,z+.04+.03*i) for i in range(9)],.022,ACIER,.58,4); return .3
+def outils(p,l): # panneau d'outils et établi
+    p.boite(0,-.03,1.55,l,.05,1.5,(.30,.42,.40),.4,0); p.boite(0,-.33,.86,l,.6,.1,BOISC,.7,.02)
+    for s in(-1,1): p.boite(s*(l/2-.12),-.33,.42,.12,.5,.82,BOIS,.66,.01)
+    p.boite(-l*.2,-.33,1.0,.42,.26,.16,ACIER,.56,.03); p.boite(-l*.2,-.33,1.14,.66,.2,.12,ACIER,.57,.03); p.boite(l*.22,-.3,1.,.2,.2,.2,ROUGE,.36,.02); p.tube([(l*.22,-.45,1.),(l*.22,-.62,1.),(l*.22+.16,-.62,1.)],.025,ACIER,.58,5)
+    x=-l/2+.25; i=0
+    while x<l/2-.15:
+        k=i%4
+        if k==0: p.boite(x,-.08,1.75,.05,.05,.62,BOISC,.7,0); p.boite(x,-.1,2.06,.26,.1,.13,ACIER,.56,.01)
+        if k==1: p.bouge(p.plaque([(x-.09,1.45),(x+.1,1.45),(x+.03,2.15),(x-.05,2.15)],.03,ACIER,.58),(0,-.08,0)); p.boite(x,-.09,1.38,.2,.05,.14,BOISC,.7,.01)
+        if k==2: p.tube([(x,-.08,1.4),(x,-.08,1.95)],.022,ACIER,.57,5); p.tube([(x-.08,-.08,2.12),(x-.09,-.08,2.),(x,-.08,1.94),(x+.09,-.08,2.),(x+.08,-.08,2.12)],.026,ACIER,.57,5)
+        if k==3: engr(p,x,-.09,1.75,.2,LAITON,.62,9,.05)
+        x+=.36; i+=1
+p=P() # la quincaillerie (10 × 9)
+for x,f in((4.72,DR),(-4.72,GA)): dans(p,lambda p:(p.boite(0,-.02,1.35,8.6,.05,2.7,BOISC,.7,0),*[p.boite(-4.1+i*.82,-.06,1.35,.09,.06,2.7,BOIS,.66,0) for i in range(11)]),x,0,f)
+dans(p,outils,4.66,.45,DR,2.7); dans(p,rayon,4.66,3.75,DR,1.1,q_quinc); dans(p,rayon,4.66,-3.65,DR,1.3,q_quinc); dans(p,rayon,-4.66,-2.55,GA,3.4,q_quinc); dans(p,rayon,-4.66,.45,GA,2.2,q_quinc)
+dans(p,lambda p:(p.tour(0,-.35,0,[(.3,0),(.36,.35),(.3,.7),(.27,.72)],BOISC,.7,14),*[p.tour(0,-.35,z,[(.345,0),(.355,.05)],NOIR,.5,14) for z in(.15,.5)],*[p.tube([(math.cos(a)*.1,-.35+math.sin(a)*.1,.6),(math.cos(a)*.24,-.35+math.sin(a)*.24,1.35)],.02,BOIS,.66,4) for a in(0,1.3,2.6,4,5.2)]),-4.62,3.75,GA)
+for x,z,f in((4.6,-1.25,DR),(4.6,2.,DR),(-4.6,1.72,GA),(-4.6,-.72,GA)): dans(p,applique,x,z,f,2.45)
+for s in(-1,1):
+    for z,f in((4.2,math.pi),(-4.2,0)): dans(p,lambda p:(p.boite(0,-.02,1.35,2.72,.05,2.7,BOISC,.7,0),*[p.boite(-1.3+i*.65,-.06,1.35,.09,.06,2.7,BOIS,.66,0) for i in range(5)],p.boite(0,-.09,1.75,1.5,.04,.95,(.93,.87,.72),.62,.01),p.tube([(-.5,-.13,1.5),(-.2,-.13,1.95),(.15,-.13,1.6),(.5,-.13,2.05)],.02,ROUGE,.36,4),engr(p,.35,-.12,1.62,.2,(.35,.45,.6),.52,8,.03)),s*(4.72+1.95)/2,z,f)
+p.ecrit('int_quinc')
+def q_fiole(p,x,z):
+    C=[(.2,.65,.6),(.85,.3,.3),(.95,.7,.25),(.45,.3,.65),(.3,.6,.3),(.9,.5,.65)]; c=random.choice(C); r=random.uniform(.085,.12); h=random.uniform(.22,.36); p.tour(x,-.27,z,[(r,0),(r,h*.62),(r*.38,h*.8),(r*.42,h)],c,.47+random.random()*.1,6); return r*2+.07
+def comptoir(p,l):
+    p.boite(0,-.32,.5,l,.52,1.,(.18,.45,.36),.44,.03); p.boite(0,-.33,1.03,l+.1,.62,.07,MARB,.24,.02)
+    for i in range(max(1,int(l/.7))): p.boite(-l/2+.4+i*.75,-.59,.5,.55,.03,.7,(.14,.36,.29),.46,.01)
+    for s,c in((-1,(.2,.95,.6)),(1,(1.,.45,.35))): p.tour(s*l*.28,-.33,1.07,[(.07,0),(.15,.12),(.17,.3),(.1,.45),(.05,.5),(.06,.62),(0,.66)],c,1.,12); p.tour(s*l*.28,-.33,1.5,[(.075,0),(.08,.05)],OR,.6,10)
+    p.boite(0,-.33,1.12,.3,.22,.1,LAITON,.62,.02); p.tube([(0,-.33,1.15),(0,-.33,1.55)],.018,LAITON,.62,5); p.tube([(-.24,-.33,1.5),(.24,-.33,1.5)],.014,LAITON,.62,4)
+    for s in(-1,1): p.tube([(s*.24,-.33,1.5),(s*.24,-.33,1.34)],.006,LAITON,.62,3); p.cone(s*.24,-.33,1.32,.09,.09,.02,OR,.6,12)
+p=P() # la pharmacie (9 × 9)
+for x,f in((4.22,DR),(-4.22,GA)): dans(p,lambris,x,0,f,8.6,BLANCP,(.74,.86,.78),2.7,(.16,.42,.33))
+dans(p,comptoir,4.14,.6,DR,3.); dans(p,rayon,4.16,-3.5,DR,1.6,q_fiole); dans(p,rayon,4.16,3.4,DR,1.7,q_fiole); dans(p,rayon,-4.16,-.35,GA,2.9,q_fiole); dans(p,rayon,-4.16,3.6,GA,1.4,q_fiole); dans(p,plante,-4.16,-3.75,GA,1.2)
+for x,z,f in((4.1,-2.5,DR),(4.1,2.3,DR),(-4.1,1.35,GA),(-4.1,-3.1,GA)): dans(p,applique,x,z,f,2.45)
+for s in(-1,1):
+    for z,f in((4.2,math.pi),(-4.2,0)): dans(p,lambda p:(lambris(p,2.24,BLANCP,(.74,.86,.78),2.7,(.16,.42,.33)),p.boite(0,-.1,1.75,.9,.05,1.05,(.95,.9,.74),.62,.01),p.tube([(0,-.14,1.35),(0,-.14,2.15)],.03,LAITON,.63,5),p.tube([(.14*math.sin(i*.9),-.15,1.4+i*.07) for i in range(11)],.026,(.3,.6,.4),.5,5)),s*(4.22+1.95)/2,z,f)
+p.ecrit('int_pharma')
+def rideau(p,l,h=2.7):
+    n=round(l/.17); a=[(-l/2+i*l/n,(-.1 if i%2 else -.24)) for i in range(n+1)]
+    for (x0,y0),(x1,y1) in zip(a,a[1:]): vs=[p.bm.verts.new(v) for v in((x0,y0,.02),(x1,y1,.02),(x1,y1,h),(x0,y0,h))]; p.bm.faces.new(vs); p.fini(vs,VELR if y0<y1 else VELR2,.36)
+    p.boite(0,-.2,h-.12,l,.34,.3,(.5,.05,.1),.38,.03)
+    for i in range(round(l/.45)): p.boule(-l/2+.22+i*.45,-.38,h-.3,.07,OR,.6,6)
+    p.boite(0,-.2,.06,l,.36,.1,OR,.6,.02)
+def loges_(p,l): # miroirs d'artistes, ampoules, costumes
+    for s in(-1,1):
+        x=s*l*.25; p.boite(x,-.06,1.55,1.05,.08,1.15,OR,.6,.02); p.boite(x,-.11,1.55,.86,.03,.96,(.62,.78,.88),.76,0)
+        for i in range(5): p.boule(x-.46+i*.23,-.14,2.12,.055,VITRE,1.,6)
+        for z in(1.2,1.5,1.8): [p.boule(x+e*.47,-.14,z,.055,VITRE,1.,6) for e in(-1,1)]
+        p.boite(x,-.32,.78,1.15,.5,.07,BOISF,.4,.01)
+        for e in(-1,1): p.boite(x+e*.5,-.32,.38,.07,.4,.76,BOISF,.41,.01)
+        for i,c in enumerate((ROUGE,OR,(.4,.7,.8))): p.cone(x-.3+i*.28,-.3,.9,.05,.05,.16,c,.47+i*.02,7)
+    p.boite(0,-.26,.32,.55,.44,.5,(.55,.12,.16),.36,.03); p.boite(0,-.26,.6,.6,.48,.08,OR,.6,.02)
+p=P() # le cabaret (9 × 9)
+dans(p,rideau,4.2,0,DR,8.5)
+for i in range(9): x=3.35; z=-3.6+i*.9; dans(p,lambda p:(p.boule(0,-.0,.09,.11,VITRE,1.,8,(1,.7,.8)),p.boite(0,.09,.09,.3,.05,.2,LAITON,.62,.01)),3.62,z,DR)
+dans(p,lambda p:(p.boite(0,-.02,1.35,8.6,.05,2.7,(.30,.09,.2),.4,0),*[p.boite(-4.2+i*.6,-.05,1.35,.2,.03,2.7,(.42,.13,.24),.41,0) for i in range(15)]),-4.22,0,GA); dans(p,loges_,-4.16,0,GA,3.4)
+dans(p,lambda p:(p.tube([(-.7,-.3,1.75),(.7,-.3,1.75)],.03,LAITON,.62,6),*[p.tube([(s*.68,-.3,0),(s*.68,-.3,1.75)],.03,LAITON,.62,6) for s in(-1,1)],*[p.cone(-.48+i*.24,-.3,1.1,.2,.05,1.15,c,.45+.02*i,8) for i,c in enumerate((ROUGE,(.2,.4,.7),OR,(.35,.6,.4),(.6,.3,.6)))]),-4.16,-3.75,GA); dans(p,lambda p:(p.tour(0,-.35,0,[(.3,0),(.36,.35),(.3,.7),(.0,.72)],BOISC,.7,14),p.tour(0,-.35,.72,[(.12,0),(.1,.18),(.04,.24),(.05,.36)],(.2,.5,.35),.46,9)),-4.16,3.8,GA)
+for s in(-1,1):
+    for z,f in((4.2,math.pi),(-4.2,0)): dans(p,lambda p:(p.boite(0,-.02,1.35,2.26,.05,2.7,(.30,.09,.2),.4,0),*[p.boite(-.9+i*.6,-.05,1.35,.2,.03,2.7,(.42,.13,.24),.41,0) for i in range(4)],p.boite(0,-.09,1.7,1.,.04,1.4,(.95,.78,.42),.62,.01),p.boule(0,-.12,1.85,.28,(.2,.16,.35),.52,12,(1,.14,1)),p.bouge(p.plaque([(-.4,1.1),(.4,1.1),(.22,1.55),(-.22,1.55)],.03,ROUGE,.37),(0,-.13,0))),s*(4.22+1.95)/2,z,f)
+p.ecrit('int_cabaret')
+# --- ce qu'on fouille : plein, puis vidé
+def coffre(p,plein):
+    p.boite(0,.0,.86,1.3,.62,1.7,(.24,.30,.36),.52,.05); p.boite(0,-.3,.86,1.12,.06,1.48,(.17,.21,.27),.54,.03)
+    for s in(-1,1): p.boite(s*.58,0,.06,.2,.6,.12,NOIR,.5,.02)
+    def porte(p):
+        p.boite(0,0,0,1.04,.12,1.4,(.30,.38,.44),.55,.03); p.cone(0,-.1,0,.34,.34,.1,LAITON,.62,24,('X',math.pi/2)); p.cone(0,-.16,0,.1,.1,.1,OR,.6,12,('X',math.pi/2))
+        for i in range(5): a=i*math.pi*2/5+.3; p.tube([(0,-.18,0),(math.cos(a)*.38,-.2,math.sin(a)*.38)],.03,OR,.6,6); p.boule(math.cos(a)*.38,-.2,math.sin(a)*.38,.055,OR,.61,7)
+        for s in(-1,1):
+            for t in(-1,1): p.cone(s*.44,-.07,t*.6,.045,.045,.05,LAITON,.63,8,('X',math.pi/2))
+    n0=set(p.bm.verts); porte(p); g=[v for v in p.bm.verts if v not in n0]
+    if plein: p.bouge(g,(0,-.35,.86))
+    else: p.bouge(g,(.52,0,0)); bmesh.ops.rotate(p.bm,cent=(0,0,0),matrix=Matrix.Rotation(1.9,3,'Z'),verts=g); p.bouge(g,(-.52,-.36,.86)); p.boite(0,-.335,.86,.98,.03,1.34,(.05,.04,.08),.5,0); p.boite(0,-.34,.8,.9,.03,.05,ACIER,.56,0); p.boule(.2,-.45,.03,.05,OR,.6,6,(1,1,.4)); p.boule(-.1,-.6,.03,.05,OR,.6,6,(1,1,.4))
+    p.boite(0,0,1.76,1.42,.7,.1,OR,.6,.03)
+def tiroir(p,plein):
+    p.boite(0,.0,.5,1.,.5,.96,BOISF,.4,.03); p.boite(0,-.02,1.01,1.1,.6,.07,BOIS,.42,.02)
+    for k in range(3):
+        o=0 if plein else (-.28,-.04,-.2)[k]; z=.2+k*.29
+        if o: p.boite(0,-.24+o/2,z,.84,-o,.02,BOISC,.7,0)
+        p.boite(0,-.27+o,z,.88,.05,.25,(.56,.33,.18),.44+.01*k,.015); [p.boule(s*.22,-.31+o,z,.035,OR,.6,6) for s in(-1,1)]
+    if plein: p.boite(-.2,-.05,1.08,.3,.24,.09,ROUGE,.36,.01); p.cone(.25,-.05,1.13,.06,.05,.16,VERRE,.76,8)
+    else: p.boite(-.1,-.62,.03,.3,.22,.03,BLANC,.7,0,('Z',.5)); p.boite(.3,-.5,.03,.24,.2,.03,BLANC,.71,0,('Z',-.3))
+def caisse_(p,plein):
+    def box(x,y,z,w,o=False,r=0):
+        g0=set(p.bm.verts); p.boite(0,0,w*.42,w,w*.8,w*.84,BOISC,.7,.02)
+        for s in(-1,1):
+            for t in(.1,.74): p.boite(0,s*w*.42,w*t,w*1.02,.04,w*.13,BOIS,.66,.01)
+            p.boite(s*w*.46,-w*.43,w*.42,w*.12,.05,w*.84,BOIS,.67,.01)
+        if o: p.boite(0,0,w*.85,w*.86,w*.66,.02,(.12,.08,.1),.5,0); p.boite(w*.35,-w*.62,w*.3,w,w*.05,w*.7,BOISC,.71,.01,('Y',.35))
+        g=[v for v in p.bm.verts if v not in g0]
+        if r: bmesh.ops.rotate(p.bm,cent=(0,0,0),matrix=Matrix.Rotation(r,3,'Z'),verts=g)
+        p.bouge(g,(x,y,z))
+    box(0,0,0,.95,not plein); 
+    if plein: engr(p,.12,-.02,.98,.3,CUIV,.62,9,.1,'Y'); p.tube([(-.3+.1*math.cos(i*1.25),-.05+.1*math.sin(i*1.25),.8+i*.02) for i in range(17)],.022,ACIER,.58,5); p.boite(-.02,.12,.9,.5,.14,.2,ROUGE,.36,.02); p.boule(.36,.05,.88,.1,(.5,.9,1.),1.,8)
+    else: engr(p,-.55,-.55,.06,.16,ACIER,.6,8,.06,'Z')
+def bocal(p,plein):
+    p.boite(0,0,.42,.86,.5,.84,(.18,.45,.36),.44,.03); p.boite(0,0,.87,.96,.6,.07,MARB,.24,.02); p.boite(0,-.26,.42,.6,.03,.55,(.14,.36,.29),.46,.01); VP=(.75,1.,.8)
+    p.tour(0,0,.9,[(.2,0),(.26,.1),(.27,.42),(.2,.52),(.17,.54)],(1.,.42,.55) if plein else (.62,.74,.74),1. if plein else .74,16); p.tour(0,0,1.44,[(.2,0),(.22,.06),(.1,.12),(.03,.2),(.07,.26),(0,.34)],OR,.6,14)
+    p.boite(0,-.265,1.16,.26,.03,.09,BLANCP,.42,0); p.boite(0,-.268,1.16,.09,.03,.26,BLANCP,.42,0)
+    if plein: p.tour(.34,.05,.9,[(.07,0),(.08,.16),(.03,.22),(.04,.3)],(.4,.9,.7),1.,8)
+def trappe_(p,plein):
+    p.boite(0,0,.03,1.7,1.7,.06,BOISF,.4,.02); p.boite(0,0,.065,1.42,1.42,.03,(.03,.02,.06),.5,0)
+    for i in range(4): p.boite(0,.5-i*.28,.075-i*.004,1.3,.2,.02,(.30-.06*i,.18-.035*i,.12-.02*i),.66+.01*i,0)
+    for s in(-1,1): p.boite(s*.78,0,.07,.1,1.7,.06,OR,.6,.01); p.boite(0,s*.78,.07,1.7,.1,.06,OR,.6,.01)
+    p.boite(0,.92,.62,1.45,.08,1.3,BOISC,.7,.02,('X',-.28))
+    for i in range(4): p.boite(0,.86,.2+i*.3,1.45,.05,.06,BOIS,.66,.01,('X',-.28))
+    for s in(-1,1): p.boule(s*.72,-.72,.2,.1,(.6,.5,1.),1.,8)
+for n,f in(('coffre',coffre),('tiroir',tiroir),('caisse',caisse_),('bocal',bocal),('trappe',trappe_)):
+    for k in(1,0):
+        if n=='trappe' and not k: continue
+        p=P(); f(p,k); p.ecrit(f'bu_{n}{k}')
+# la pile de sous tombée dans la rue
+p=P()
+for i,(x,y,z,r) in enumerate([(0,0,.05,0),(.03,.01,.12,.1),(-.02,.02,.19,-.1),(.25,.1,.05,0),(.27,.08,.12,.2),(-.2,-.18,.05,0)]): p.cone(x,y,z,.17,.17,.06,OR if i%2 else (1.,.78,.3),.6+.01*i,12)
+p.cone(.05,-.24,.17,.17,.17,.06,(1.,.8,.35),.66,12,('X',1.2)); p.ecrit('sous')
 bpy.ops.object.select_all(action='SELECT'); bpy.ops.export_scene.gltf(filepath='/home/claude/madmoon/web/assets/decor.glb',export_format='GLB',export_yup=True,export_apply=True,export_vertex_color='NAME',export_vertex_color_name='Color',export_active_vertex_color_when_no_material=True,export_materials='NONE',export_animations=False)
 T=0
 for o in bpy.data.objects: n=sum(len(p.vertices)-2 for p in o.data.polygons); T+=n; print(o.name,n,end=' | ')

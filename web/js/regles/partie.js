@@ -1,7 +1,7 @@
 // Les règles, sans rien d'affiché. Même code dans le téléphone (solo) et sur le serveur (en ligne).
 import { MAGES, SECOND, POUVOIRS } from './mages.js';
-import { MAISONS, OBJETS, COEUR, DEPART, BASSIN, BONBONS, L, H, RUE, tourelles, trajet, pousse, bloque, dansBoite, Grille } from './carte.js';
-import { pense } from './robots.js'; import { ACCESSOIRES, FORT, CASES, DEPART_SOUS, REVENTE, TRAPPE, bat, prixDe, PRIX_PARTITION } from './loge.js';
+import { MAISONS, BUTINS, dedans, OBJETS, COEUR, DEPART, BASSIN, BONBONS, L, H, RUE, tourelles, trajet, pousse, bloque, dansBoite, Grille } from './carte.js';
+import { pense } from './robots.js'; import { ACCESSOIRES, FORT, CASES, DEPART_SOUS, REVENTE, TRAPPE, POCHE, COMPOSANTS, conseil, bat, prixDe, PRIX_PARTITION } from './loge.js';
 
 export const DT = .05;
 export const ACTES = [0, 320, 740], ECLIPSE = 1140;
@@ -10,6 +10,7 @@ export const NIVMAX = 12, NIV_ULT = 4, NIV_MAGIE = 5, NIV_POUVOIR = [3, 7, 9, 11
 const POIDS = { shuriken: 1, bulle: 1, elastique: 1, poing: 3, lance: 2, loup: 2, orbe: 3, vague: 3, tornade: 3 };
 const hyp = Math.hypot, CC = { stun: 1, gel: 1, air: 1, root: 1 };
 
+const DUREES = { coffre: 4.2, caisse: 1.5, bocal: .9, tiroir: .8, trappe: 1.1 };
 export const COMBOS = {
   banquise: 'BANQUISE', courtcircuit: 'COURT-CIRCUIT', vapeur: 'VAPEUR', boue: 'BOUE', caramel: 'CARAMEL', fournaise: 'FOURNAISE',
   eclats: 'ÉCLATS', blizzard: 'BLIZZARD', prisme: 'PRISME', arcenciel: 'ARC-EN-CIEL', singularite: 'SINGULARITÉ', eclipse: 'ÉCLIPSE', golem: 'GOLEM ÉLÉMENTAIRE', tornade: 'TORNADE', rouille: 'ROUILLE', forge: 'FORGE', tsunami: 'ONDE DE CHOC',
@@ -22,7 +23,7 @@ export class Partie {
     this.u = []; this.idx = new Map(); this.tirs = []; this.zones = []; this.ronds = []; this.dangers = []; this.domaines = [];
     this.maisons = MAISONS.map(m => ({ ...m, pvm: m.pv, feu: 0, mort: 0 })); this.objets = OBJETS.map((o, i) => ({ ...o, i, mort: 0 }));
     this.bonbons = BONBONS.map((b, i) => ({ ...b, i, t: 40 }));
-    this.obst = { maisons: MAISONS.map(() => true), ronds: this.ronds }; this.grille = new Grille(); 
+    this.obst = { maisons: MAISONS.map(() => true), ronds: this.ronds }; this.grille = new Grille(); this.grilleG = new Grille(); this.butins = BUTINS.map(b => ({ ...b, la: 0, t: b.k === 'coffre' ? 80 : b.k === 'trappe' ? 0 : 18 })); this.or = []; 
     this.coeurs = COEUR.map((c, e) => this.cree('c', e, c.x, c.z, { r: 2.4, pv: 3500, res: .1 }));
     this.tours = tourelles().map(t => this.cree('t', t.e, t.x, t.z, { r: 1.35, pv: [2350, 2550, 2700][t.rang], rue: t.rue, rang: t.rang, res: .12, tir: 0, chauffe: 0 }));
     for (const s of [...this.coeurs, ...this.tours]) this.ronds.push({ x: s.x, z: s.z, r: s.r, fixe: true, u: s.id });
@@ -30,7 +31,7 @@ export class Partie {
     this.heros = [];
     equipes.forEach((q, e) => q.forEach((j, i) => { const h = this.heros_(e, i, j); this.heros.push(h); }));
     this.vague = 0; this.tVague = 8; this.tBoss = 300; this.boss = null; this.tCaprice = 150; this.caprice = null; this.dernierCaprice = ''; this.tMorsure = 0; this.score = [0, 0]; this.combosEq = [0, 0]; this.nMorsures = 0;
-    this.grille.maj(this.obst);
+    this.grille.maj(this.obst); this.grilleG.maj(this.obst, true);
   }
   al() { let t = this.g += 0x6D2B79F5; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }
   auHasard(a) { return a.length ? a[Math.floor(this.al() * a.length)] : null; }
@@ -41,7 +42,7 @@ export class Partie {
 
   heros_(e, i, j) {
     const M = MAGES[j.mage], d = DEPART[e], z = (i - 1) * 3.2;
-    const h = this.cree('h', e, d.x, z, { r: .55, pv: M.pv, mage: j.mage, nom: j.nom || M.nom, bot: j.bot ?? null, cos: j.cos | 0, titre: j.titre || 0, place: i, niv: 1, xp: 0, cds: { A: 0, B: 0, C: 0, U: 0, D: 0 }, folie: 0, tirT: 0, coups: 0, pouvoirs: [], objets: {}, part: 0, sous: DEPART_SOUS, d0: 0, mag2: null, offre: null, attente: [],
+    const h = this.cree('h', e, d.x, z, { r: .55, pv: M.pv, mage: j.mage, nom: j.nom || M.nom, bot: j.bot ?? null, cos: j.cos | 0, titre: j.titre || 0, place: i, niv: 1, xp: 0, cds: { A: 0, B: 0, C: 0, U: 0, D: 0 }, folie: 0, tirT: 0, coups: 0, pouvoirs: [], poche: [], ab: -1, objets: {}, part: 0, sous: DEPART_SOUS, d0: 0, mag2: null, offre: null, attente: [],
       cmd: { mx: 0, mz: 0, att: 0, cap: null }, touches: {}, mortT: 0, serie: 0, dash: 2, dashT: 0, ia: {}, st: { k: 0, d: 0, a: 0, deg: 0, soin: 0, recu: 0, ctrl: 0, combos: 0, duos: 0, tours: 0, maisons: 0, sbires: 0, boss: 0, croque: 0, xp: 0, gros: 0, sous: 0, parf: 0 } });
     this.recalcule(h, true); return h;
   }
@@ -94,13 +95,14 @@ export class Partie {
     if (struct && !this.prenable(c)) { this.ev({ e: 'pare', i: c.id }); return 0; }
     if (S) {
       v *= S.mDeg; if (struct) v *= (o.base ? 1.1 : .65) * (1 + S.m.mur) * (this.sbirePres(c) ? 1 : .35);
+      if (struct && S.mage === 'gustave') v *= 1.6;
       if (S.m.seul && !this.amis(S.eq, S.x, S.z, 11, 'h').some(a => a !== S)) v *= 1.22;
       if (S.mage === 'kage' && c.type === 'h' && o.base && Math.cos(c.cap - Math.atan2(c.x - S.x, c.z - S.z)) > .35) v *= 1.4;
       if (S.mage === 'vertige' && c.et.air) v *= 1.25;
       if (S.auraV) v *= 1 + S.auraV; if (S.et.tempo) v *= 1 + S.et.tempo.v;
       if (c.type === 'h') { if (bat(el, MAGES[c.mage].el)) { v *= 1 + FORT; faible = 1; } if (S.m.execute && c.pv < c.pvm * .35) v *= 1 + S.m.execute; if (S.m.maestro) { const M = S.mae ||= { n: 0, f: 0 }; if (this.t > M.f) M.n = 0; v *= 1 + .03 * M.n; if (!o.base && !o.lien && !o.epine) { M.n = Math.min(5, M.n + (this.t > (M.p || 0) ? 1 : 0)); M.p = this.t + .3; M.f = this.t + 6; } } if (S.m.anti && !o.epine) c.et.anti = { f: this.t + 3, v: S.m.anti }; }
     }
-    if (this.caprice?.n === 'sang' && !struct) v *= 1.22;
+    if (this.caprice?.n === 'sang' && !struct) v *= 1.22; if (src?.type === 't' && c.mage === 'gustave') v *= .65;
     if (this.acte === 2 && struct) v *= 1.5;
     if (c.et.mouille) { if (el === 'foudre') v *= 1.25; else if (el === 'feu') { v *= .85; delete c.et.mouille; o = {}; } else if (el === 'glace' && !struct) this.givre(src, c, 1); }
     if (c.type === 'h' && c.m.seul && !this.amis(c.eq, c.x, c.z, 11, 'h').some(a => a !== c)) v *= .88;
@@ -165,9 +167,9 @@ export class Partie {
   retard(e) { const g = [0, 0]; for (const h of this.heros) g[h.eq] += h.st.sous; return Math.max(0, Math.min(.25, (g[1 - e] - g[e]) / (g[0] + g[1] + 2500))); } // l'équipe menée gagne un peu plus vite
   paie(h, v, o, k = 0) { if (!h?.st || v <= 0) return; h.sous += v; h.st.sous += v; if (o && v >= 4) this.ev({ e: 'sous', i: h.id, v: Math.round(v), x: +o.x.toFixed(1), z: +o.z.toFixed(1), k }); }
   loge(h) { return !!h.mort || hyp(h.x - DEPART[h.eq].x, h.z) < 9.5; }
-  achete(h, k) { const A = Object.hasOwn(ACCESSOIRES, k) && ACCESSOIRES[k]; if (!A || this.fini || !this.loge(h)) return false; const n = h.objets[k] || 0, p = prixDe(h.objets, k); if (n >= 2 || h.sous < p || (!n && Object.keys(h.objets).length >= CASES)) return false; h.sous -= p; h.objets[k] = n + 1; this.recalcule(h); this.ev({ e: 'achat', i: h.id, k, n: n + 1 }); return true; }
+  achete(h, k) { const A = Object.hasOwn(ACCESSOIRES, k) && ACCESSOIRES[k]; if (!A || this.fini || !this.loge(h)) return false; const n = h.objets[k] || 0, p = prixDe(h.objets, k, h.poche); if (n >= 2 || h.sous < p || (!n && Object.keys(h.objets).length >= CASES)) return false; h.sous -= p; { const q = h.poche.indexOf(A.comp); if (q >= 0) h.poche.splice(q, 1); } h.objets[k] = n + 1; this.recalcule(h); this.ev({ e: 'achat', i: h.id, k, n: n + 1 }); return true; }
   partition(h, n) { if (this.fini || h.part || (n !== 1 && n !== 2) || !this.loge(h) || h.sous < PRIX_PARTITION) return false; h.sous -= PRIX_PARTITION; h.part = n; this.ev({ e: 'part', i: h.id, n }); return true; }
-  rivet(h, c) { if (c.type === 'h' && h.mage === 'gustave') this.bouclier(h, h, 22 + h.pvm * .018, 3); }
+  rivet(h, c) { if (c.type === 'h' && h.mage === 'gustave') this.bouclier(h, h, 40 + h.pvm * .03, 3.5); }
   tempo(h) { if (h.mage !== 'melodie') return; for (const a of this.amis(h.eq, h.x, h.z, 8, 'h')) { this.etat(a, 'vite', 1.8, .12, h); this.etat(a, 'tempo', 1.8, .07, h); } }
   vend(h, k) { if (!Object.hasOwn(h.objets, k) || this.fini || !this.loge(h)) return false; const A = ACCESSOIRES[k], v = Math.round((A.prix[0] + (h.objets[k] > 1 ? A.prix[1] : 0)) * REVENTE); delete h.objets[k]; h.sous += v; this.recalcule(h); this.ev({ e: 'vente', i: h.id, k, v }); return true; }
   rentre(h) { if (h.mort || h.rentre || this.fini || h.prep || h.elan || h.et.stun || h.et.gel || h.et.air || h.et.root || this.loge(h)) return false; h.rentre = { t: this.t, f: this.t + TRAPPE }; this.ev({ e: 'trappe', i: h.id, d: TRAPPE }); return true; }
@@ -202,9 +204,26 @@ export class Partie {
     if (m.pv <= 0) this.ruine(h, m, px, pz, el); else this.ev({ e: 'maison', i: m.i, q: +(m.pv / m.pvm).toFixed(2), x: +px.toFixed(1), z: +pz.toFixed(1), el, v: Math.round(v) });
   }
   ruine(h, m, x, z, el) {
-    if (m.mort) return; m.mort = this.t; m.pv = 0; this.obst.maisons[m.i] = false; this.grille.maj(this.obst); this.ev({ e: 'ruine', i: m.i, x, z, el }); if (h?.st) { h.st.maisons++; this.gagne(h, 26); this.paie(h, 25, { x, z }); }
+    if (m.mort) return; m.mort = this.t; m.pv = 0; this.obst.maisons[m.i] = false; this.grille.maj(this.obst); this.grilleG.maj(this.obst, true); this.ev({ e: 'ruine', i: m.i, x, z, el }); this.repand(m, x, z); for (const c of this.heros) if (c.ab === m.i && !c.mort) { this.degats(c.eq === h?.eq ? null : h, c, c.eq === h?.eq ? 70 : 120, 'terre'); this.etat(c, 'stun', .7, 1, h); c.ab = -1; c.fo = null; } if (h?.st) { h.st.maisons++; this.gagne(h, 26); this.paie(h, 25, { x, z }); }
     for (const c of this.u) if (!c.mort && c.type !== 't' && c.type !== 'c' && c.eq !== h?.eq && dansBoite(c.x, c.z, 2.4 + c.r, m.x, m.z, m.w / 2, m.d / 2)) { this.degats(h, c, 130, 'terre'); this.air(c, .5, h); }
   }
+  // --- fouiller les maisons
+  fouille(h, fige) {
+    const t = this.t, m = dedans(h.x, h.z, this.obst); if (m !== h.ab) { h.ab = m; this.ev({ e: 'seuil', i: h.id, m }); }
+    if (m >= 0 && t > (h.vuT || 0) && !this.heros.some(o => o.eq !== h.eq && !o.mort && (o.ab === m || hyp(o.x - h.x, o.z - h.z) < 3.6))) h.et.invis = { f: t + .16, v: 1, abri: 1 }; // à l'abri des regards
+    let b = null, best = 1.75; if (m >= 0 && !fige && !h.prep && !h.elan && !h.cmd.att && h.kt < t) for (const q of this.butins) if (q.m === m && q.la && !(q.k === 'bocal' && h.pv > h.pvm * .93) && !(q.k === 'trappe' && t < (h.caveT || 0))) { const d = hyp(q.X - h.x, q.Z - h.z) + (q.k === 'trappe' ? .5 : 0); if (d < best) { best = d; b = q; } }
+    if (!b) { if (h.fo) { h.fo = null; this.ev({ e: 'fouille-', i: h.id }); } return; } const D = DUREES[b.k]; if (h.fo?.i !== b.i) { h.fo = { i: b.i, t: 0, d: D }; this.ev({ e: 'fouille', i: h.id, b: b.i, d: D }); } h.fo.t += DT; if (h.fo.t >= D) { h.fo = null; this.prend(h, b); }
+  }
+  prend(h, b) {
+    const t = this.t, o = { e: 'butin', i: b.i, h: h.id, k: b.k }; if (b.k === 'trappe') { const c = this.butins.find(q => q.k === 'trappe' && q !== b); h.caveT = t + 12; if (!this.obst.maisons[c.m]) { this.ev({ ...o, k: 'eboule' }); return; } const x = h.x, z = h.z; h.x = c.X; h.z = c.Z; h.force = t + .3; h.vuT = 0; this.ev({ e: 'tunnel', i: h.id, x: +x.toFixed(1), z: +z.toFixed(1), X: h.x, Z: h.z }); return; }
+    b.la = 0; b.t = t + { coffre: 170, caisse: 85, bocal: 60, tiroir: 55 }[b.k]; h.st.fouilles = (h.st.fouilles || 0) + 1;
+    if (b.k === 'coffre') { o.v = Math.round(190 + Math.min(150, t * .16)); this.paie(h, o.v, b, 3); this.gagne(h, 45); for (const a of this.heros) if (a.eq === h.eq && a !== h) this.paie(a, 60, a, 3); this.ev({ e: 'alarme', m: b.m, i: h.id, eq: h.eq }); h.vuT = t + 3; }
+    else if (b.k === 'caisse') { if (h.poche.length >= POCHE) { o.v = 75; this.paie(h, 75, b, 3); } else { const v = this.al() < .55 && conseil({ mage: h.mage, objets: h.objets }, this.heros.filter(q => q.eq !== h.eq)); o.c = v && !h.poche.includes(ACCESSOIRES[v].comp) ? ACCESSOIRES[v].comp : this.auHasard(Object.keys(COMPOSANTS).filter(c => !h.poche.includes(c))); h.poche.push(o.c); } this.gagne(h, 12); }
+    else if (b.k === 'bocal') { this.soin(null, h, h.pvm * .32); for (const k of ['lent', 'root', 'brule', 'anti', 'muet', 'aveugle']) delete h.et[k]; this.etat(h, 'vite', 2.5, .2, h); }
+    else { this.gagne(h, 10); if (this.al() < .16 && h.niv >= 4) { o.lettre = 1; this.folie(h, 22); } else { o.v = Math.round(32 + this.al() * 34 + t * .025); this.paie(h, o.v, b, 3); } }
+    this.ev(o);
+  }
+  repand(m, x, z) { for (const b of this.butins) if (b.m === m.i) { if (b.la) { const [n, v] = { coffre: [6, 38], caisse: [2, 32], tiroir: [1, 40] }[b.k] || [0, 0]; for (let i = 0; i < n; i++) { const a = this.al() * 6.28, r = 1 + this.al() * 3.4, p = pousse(b.x + Math.cos(a) * r, b.z + Math.sin(a) * r, .5, this.obst), o = { i: this.nid++, x: +p[0].toFixed(1), z: +p[1].toFixed(1), v, f: this.t + 30, d: this.t + .9 }; this.or.push(o); this.ev({ e: 'or', i: o.i, x: o.x, z: o.z, v }); } } b.la = 0; b.t = 1e9; } }
   ruineProche(x, z, r) { return this.maisons.some(m => m.mort && dansBoite(x, z, r, m.x, m.z, m.w / 2, m.d / 2)); }
   creve(h, o) {
     if (o.mort) return; o.mort = this.t + 45; this.ev({ e: 'objet', i: o.i }); const s = h || { eq: 2, id: 0 };
@@ -315,7 +334,7 @@ export class Partie {
     const M = s === 'D' ? h.mag2 && MAGES[h.mag2] : MAGES[h.mage]; if (!M) return false; const Q = s === 'D' ? M[SECOND[h.mag2]] : M[s];
     if (s === 'U' ? h.folie < 100 || h.niv < NIV_ULT : h.cds[s] > this.t) return false;
     if (s === 'U') { h.folie = 0; if (h.m.bis) for (const k of ['A', 'B', 'C']) h.cds[k] = Math.min(h.cds[k], this.t + .5); } else h.cds[s] = this.t + Q.cd * (s === 'D' ? 1.35 : 1) * Math.max(.45, 1 - h.m.cd);
-    if (h.m.echo) h.echo = 1; if (h.m.prix) h.pv = Math.max(1, h.pv - h.pvm * h.m.prix); if (h.et.invis) delete h.et.invis;
+    if (h.m.echo) h.echo = 1; if (h.m.prix) h.pv = Math.max(1, h.pv - h.pvm * h.m.prix); if (h.et.invis) delete h.et.invis; h.vuT = this.t + 1.6;
     if (Q.v !== 'soi') h.cap = Math.atan2(tx - h.x, tz - h.z); const k = s === 'D' ? .8 : 1;
     this.ev({ e: 'sort', i: h.id, s, m: s === 'D' ? h.mag2 : h.mage, q: s === 'D' ? SECOND[h.mag2] : s, x: +h.x.toFixed(2), z: +h.z.toFixed(2), tx: +tx.toFixed(2), tz: +tz.toFixed(2), w: Q.w });
     h.prep = { f: this.t + Q.w, go: () => { Q.f(this, h, tx, tz, k); if (h.mage === 'volta') h.statique = 1; if (h.mage === 'mistral') this.etat(h, 'vite', 2, .2, h); } }; return true;
@@ -324,7 +343,7 @@ export class Partie {
     const M = MAGES[h.mage], P = M.por + (h.taille > 1 ? .8 : 0), cap = h.cmd.cap ?? h.cap; let c = null, best = 1e9; const vise = h.cmd.cible && this.par(h.cmd.cible);
     if (vise && !vise.mort && vise.eq !== h.eq && !vise.et.invis && !vise.et.intouch && hyp(vise.x - h.x, vise.z - h.z) < P + vise.r + .6) c = vise;
     else for (const e of this.ennemis(h.eq, h.x, h.z, P)) { if (e.et.invis || ((e.type === 't' || e.type === 'c') && !this.prenable(e))) continue; const d = hyp(e.x - h.x, e.z - h.z), a = Math.abs(((Math.atan2(e.x - h.x, e.z - h.z) - cap + 9.4248) % 6.2832) - 3.1416); if (a > 1.25 && d > 2.5) continue; const n = d + a * 5 - (e.type === 'h' ? 4 : 0) + (e.type === 't' ? 1 : 0); if (n < best) { best = n; c = e; } }
-    h.tirT = this.t + h.cad; h.coups++; if (c) h.cap = Math.atan2(c.x - h.x, c.z - h.z); else h.cap = cap; delete h.et.invis;
+    h.tirT = this.t + h.cad; h.coups++; if (c) h.cap = Math.atan2(c.x - h.x, c.z - h.z); else h.cap = cap; delete h.et.invis; h.vuT = this.t + 1.6;
     const gros = h.coups % 3 === 0, dx = Math.sin(h.cap), dz = Math.cos(h.cap); let v = M.deg * (gros ? 1.3 : 1); if (h.fort) { v *= h.fort; h.fort = 0; } if (h.echo) { v *= 1.6; h.echo = 0; } if (h.et.bravoure) v *= 1.12;
     const touche = c => {
       this.degats(h, c, v, M.el, { base: 1 }); if (c.mort) return;
@@ -361,6 +380,8 @@ export class Partie {
       if (t >= ECLIPSE) { if (!this.eclipse) { this.eclipse = 1; this.ev({ e: 'eclipse' }); } for (const c of this.coeurs) if (!c.mort) { const n = this.tours.filter(q => q.eq === c.eq && !q.mort).length, k = this.heros.filter(h => h.eq === c.eq).reduce((a, h) => a + h.st.k, 0); c.pv -= DT * c.pvm * (.013 - n * .0011 - Math.min(.003, k * .0001)); if (c.pv <= 0) { this.tue(c, null, null); break; } } }
     }
     for (const m of this.maisons) if (!m.mort && m.feu > t) { m.pv -= 26 * DT; if ((m.feuN = (m.feuN || 0) - DT) <= 0) { m.feuN = 1; for (const c of this.u) if (!c.mort && c.type !== 't' && c.type !== 'c' && dansBoite(c.x, c.z, .9 + c.r, m.x, m.z, m.w / 2, m.d / 2)) this.degats(this.par(m.feuS), c.eq === this.par(m.feuS)?.eq ? null : c, 22, 'feu'); this.ev({ e: 'maison', i: m.i, q: +(m.pv / m.pvm).toFixed(2), x: m.x, z: m.z, el: 'feu', v: 0 }); } if (m.pv <= 0) this.ruine(this.par(m.feuS), m, m.x, m.z, 'feu'); }
+    for (const b of this.butins) if (!b.la && t >= b.t) { b.la = 1; this.ev({ e: 'butin+', i: b.i }); }
+    if (this.or.length) this.or = this.or.filter(o => { if (t > o.f) { this.ev({ e: 'or-', i: o.i }); return false; } if (t < o.d) return true; for (const h of this.heros) if (!h.mort && hyp(h.x - o.x, h.z - o.z) < 1.4) { this.paie(h, o.v, o, 3); this.ev({ e: 'or-', i: o.i, h: h.id }); return false; } return true; });
     for (const o of this.objets) if (o.mort && t > o.mort) { o.mort = 0; this.ev({ e: 'objet+', i: o.i }); }
     for (const b of [...this.bonbons]) { if (b.etoile && t > b.f) { this.bonbons.splice(this.bonbons.indexOf(b), 1); this.ev({ e: 'bonbon-', i: b.i }); continue; } if (t < b.t) continue; if (!b.la && !b.etoile) { b.la = 1; this.ev({ e: 'bonbon', i: b.i, x: b.x, z: b.z, k: 'soin' }); } for (const h of this.heros) if (!h.mort && hyp(h.x - b.x, h.z - b.z) < 1.5 && (b.etoile || h.pv < h.pvm * .97)) { if (b.etoile) { this.gagne(h, 32); this.paie(h, 25, h); this.folie(h, 6); this.bonbons.splice(this.bonbons.indexOf(b), 1); } else { this.soin(null, h, h.pvm * .28); b.t = t + 45; b.la = 0; } this.ev({ e: 'bonbon-', i: b.i, h: h.id }); break; } }
     this.ronds.filter(r => r.f && r.f <= t).forEach(r => { this.ronds.splice(this.ronds.indexOf(r), 1); this.ev({ e: 'bloc-', i: r.id }); });
@@ -377,10 +398,10 @@ export class Partie {
     if (E.brule && (c.brT = (c.brT || 0) + DT) >= .5) { c.brT = 0; const s = this.par(E.brule.s); this.degats(s, c, E.brule.v * .5, 'feu'); if (c.mort) { if (s?.mage === 'blaise') { this.ev({ e: 'fx', n: 'explose', x: c.x, z: c.z }); for (const o of this.ennemis(s.eq, c.x, c.z, 2.6)) this.degats(s, o, 55, 'feu', { brule: 16 }); } return; } }
     if (c.type === 't') return this.tour_(c); if (c.type === 'c') { if (t - (c.frappe || 0) > 8 && t < ECLIPSE) c.pv = Math.min(c.pvm, c.pv + 6 * DT); return; }
     const fige = E.stun || E.gel || E.air, x0 = c.x, z0 = c.z;
-    if (c.type === 'h') this.heros1(c, fige); else if (!fige) this.bete(c);
+    if (c.type === 'h') { this.fouille(c, fige); this.heros1(c, fige); } else if (!fige) this.bete(c);
     if (c.kt > t) { c.x += c.kx * DT; c.z += c.kz * DT; }
     if (c.elan) { const e = c.elan; c.x += e.dx * e.v * DT; c.z += e.dz * e.v * DT; if (e.passe) for (const o of this.ennemis(c.eq, c.x, c.z, 1.3)) if (!e.vus.has(o.id)) { e.vus.add(o.id); e.passe(o); } if (e.traine && (e.pas -= e.v * DT) <= 0) { e.pas = 2.4; this.sol(c, e.traine, c.x, c.z, 1.5, 3); } if (t >= e.f) { c.elan = null; const p = pousse(c.x, c.z, c.r, this.obst); c.x = p[0]; c.z = p[1]; e.fin?.(); } }
-    if (c.x !== x0 || c.z !== z0) { if (!(c.elan?.vol)) { const p = c.type === 's' ? this.pousseSbire(c) : pousse(c.x, c.z, c.r, c.genre === 'tarasque' ? { maisons: this.obst.maisons, ronds: [] } : this.obst); c.x = p[0]; c.z = p[1]; } else { c.x = Math.max(-L, Math.min(L, c.x)); c.z = Math.max(-H, Math.min(H, c.z)); } }
+    if (c.x !== x0 || c.z !== z0) { if (!(c.elan?.vol)) { const D = hyp(c.x - x0, c.z - z0); if (D > .42 && !(t < (c.force || 0))) { const n = Math.ceil(D / .36), dx = (c.x - x0) / n, dz = (c.z - z0) / n; let x = x0, z = z0; for (let i = 0; i < n; i++) { const q = pousse(x + dx, z + dz, c.r, this.obst); x = q[0]; z = q[1]; } c.x = x; c.z = z; } const p = c.type === 's' ? this.pousseSbire(c) : pousse(c.x, c.z, c.r, c.genre === 'tarasque' ? { maisons: this.obst.maisons, ronds: [], plein: 1 } : this.obst); c.x = p[0]; c.z = p[1]; } else { c.x = Math.max(-L, Math.min(L, c.x)); c.z = Math.max(-H, Math.min(H, c.z)); } }
     c.vx = (c.x - x0) / DT; c.vz = (c.z - z0) / DT;
   }
   pousseSbire(c) { return pousse(c.x, c.z, c.r, this.obst); }
@@ -416,7 +437,7 @@ export class Partie {
     if (c.trajet) { const T = c.trajet, p = T.T[Math.min(T.k, T.T.length - 1)]; if (hyp(p[0] - c.x, p[1] - c.z) < 2.6 && T.k < T.T.length - 1) T.k++; this.marche(c, p[0], p[1], vit, true); }
     else if (vit && c.maitre) { const h = this.par(c.maitre); if (h && !h.mort && hyp(h.x - c.x, h.z - c.z) > 4) this.marche(c, h.x, h.z, vit * 1.2); }
   }
-  marche(c, x, z, v, direct) { let p = [x, z]; if (!direct) { if (t0(this, c)) c.via = this.grille.vers(c.x, c.z, x, z); p = c.via || p; } const dx = p[0] - c.x, dz = p[1] - c.z, d = hyp(dx, dz) || 1; c.x += dx / d * Math.min(d, v * DT); c.z += dz / d * Math.min(d, v * DT); c.cap = Math.atan2(dx, dz); }
+  marche(c, x, z, v, direct) { let p = [x, z]; if (!direct) { if (t0(this, c)) c.via = (c.r > .9 ? this.grilleG : this.grille).vers(c.x, c.z, x, z); p = c.via || p; } const dx = p[0] - c.x, dz = p[1] - c.z, d = hyp(dx, dz) || 1; c.x += dx / d * Math.min(d, v * DT); c.z += dz / d * Math.min(d, v * DT); c.cap = Math.atan2(dx, dz); }
   beteFrappe(c, C) {
     if (C.mort || C.et.intouch) return; const el = c.el || (c.genre === 'bobine' ? 'foudre' : c.genre === 'clone' ? 'ombre' : 'terre'), S = c.maitre ? this.par(c.maitre) : c;
     if (c.genre === 'd' || c.genre === 'g') { this.tir(c, { n: c.genre === 'g' ? 'boulet' : 'fleche', el: 'terre', dx: 0, dz: 1, v: c.genre === 'g' ? 13 : 16, r: .3, p: 30, vers: C.id, touche: q => this.degats(c, q, c.deg * (q.type === 't' || q.type === 'c' ? (c.genre === 'g' ? 1.6 : .8) : q.type === 'h' ? .8 : 1), 'terre', { base: 1 }) }); return; }

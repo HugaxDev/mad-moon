@@ -41,8 +41,8 @@ export class Troupe {
     if (type === 'h' || genre === 'clone') { a.corps = this.A.acteur(mage); a.haut = a.corps.M.taille * 1.78 + .25; this.scene.add(a.corps.g); if (cos) a.corps.mat.uniforms.uCos.value = cos; else if (genre === 'clone') a.corps.mat.uniforms.uCos.value = this.par.get(maitre)?.cos || 0; if (genre === 'clone') a.corps.mat.uniforms.uTeinte.value.set('#5a3f8a'); }
     else if (genre === 'golem' || genre === 'colosse') { a.corps = this.A.acteur('golem', { ech: genre === 'colosse' ? 2.35 : .98 * taille, loco: genre === 'colosse' ? { av: 'Walk_Loop', ar: 'Walk_Loop', g: 'Walk_Loop', d: 'Walk_Loop' } : {} }); a.haut = genre === 'colosse' ? 5.4 : 2.5 * taille; this.scene.add(a.corps.g); }
     else if (genre === 'bobine') { a.mesh = this.met(this.bobineGeo(), {}); a.haut = 2.3; }
-    else if (type === 't') { a.mesh = this.met(this.geo.tour, { equipe: this.couleur(eq) }); a.haut = 7; a.flamme = 1; }
-    else if (type === 'c') { a.mesh = this.met(this.geo.coeur_cage, { equipe: this.couleur(eq) }); a.coeur = this.met(this.geo.coeur, {}); a.coeur.material.uniforms.uTeinte.value.setRGB(...(eq === this.camp ? [.3, .75, 1.6] : [1.7, .35, .25])); a.haut = 8; a.battement = 0; }
+    else if (type === 't') { a.mesh = this.met(this.geo.tour, { equipe: this.couleur(eq), occulte: true }); a.haut = 7; a.flamme = 1; }
+    else if (type === 'c') { a.mesh = this.met(this.geo.coeur_cage, { equipe: this.couleur(eq), occulte: true }); a.coeur = this.met(this.geo.coeur, {}); a.coeur.material.uniforms.uTeinte.value.setRGB(...(eq === this.camp ? [.3, .75, 1.6] : [1.7, .35, .25])); a.haut = 8; a.battement = 0; }
     else if (genre === 'tarasque') { a.mesh = this.met(this.geo.tarasque, { bete: [.75, -.45, -1.55, 1.75] }); a.haut = 4.6; if (type === 'g') a.mesh.material.uniforms.uTeinte.value.setRGB(...(eq === this.camp ? [.85, 1, 1.25] : [1.25, .85, .8])); }
     return a;
   }
@@ -84,7 +84,7 @@ export class Troupe {
     if (a.mortT !== undefined) { a.mortT = undefined; a.capM = undefined; c.act = null; c.g.visible = true; a.apparait = t; }
     const cache = f & FL.cache, inv = f & FL.invis; c.g.visible = !cache && !(inv && a.eq !== this.camp && !(a.revele > t)); if (!c.g.visible) { c.maj(0, x, z, 0, 0, cap); return; }
     const gel = f & FL.gel, stun = f & FL.stun, air = f & FL.air; a.gelV = (a.gelV || 0) + ((gel ? 1 : f & FL.givre2 ? .35 : f & FL.givre1 ? .18 : 0) - (a.gelV || 0)) * Math.min(1, dt * 14); a.bruV = (a.bruV || 0) + ((f & FL.brule ? 1 : 0) - (a.bruV || 0)) * Math.min(1, dt * 8);
-    const M = a.el && MATIERE[a.el]; let dis = inv ? .42 : 0; if (a.apparait && t - a.apparait < .7) dis = Math.max(dis, 1 - (t - a.apparait) / .7); if (a.genre === 'clone') dis = Math.max(dis, .16); u.set(Math.min(1, a.flash * .75), M ? Math.max(M[1], a.gelV) : a.gelV, M ? Math.max(M[2], a.bruV * .8) : a.bruV * .85, dis); if (a.genre === 'golem') c.mat.uniforms.uTeinte.value.lerp(this.tc ||= new THREE.Color(), 0).set(M ? M[0] : '#ffffff');
+    const M = a.el && MATIERE[a.el]; let dis = inv && !(f & FL.abri) ? .42 : 0; if (a.apparait && t - a.apparait < .7) dis = Math.max(dis, 1 - (t - a.apparait) / .7); if (a.genre === 'clone') dis = Math.max(dis, .16); u.set(Math.min(1, a.flash * .75), M ? Math.max(M[1], a.gelV) : a.gelV, M ? Math.max(M[2], a.bruV * .8) : a.bruV * .85, dis); if (a.genre === 'golem') c.mat.uniforms.uTeinte.value.lerp(this.tc ||= new THREE.Color(), 0).set(M ? M[0] : '#ffffff');
     // posture de base selon l'état
     let idle = 'Idle_Loop', av = 'Jog_Fwd_Loop'; if (air) idle = 'LiftAir_Idle_Loop'; else if (stun) idle = 'Idle_Tired_Loop'; else if (a.fete) idle = a.fete; if (v > 7.6 && !air) av = 'Sprint_Loop'; if (a.genre === 'colosse') av = 'Walk_Loop'; if (a.mage === 'aurore' && a.type === 'h' && idle === 'Idle_Loop') idle = 'Idle_Loop'; c.loco.idle = idle; c.loco.av = av; c.y = y;
     if (a.roule) { a.roule.t += dt; if (a.roule.t > a.roule.d) a.roule = null; }

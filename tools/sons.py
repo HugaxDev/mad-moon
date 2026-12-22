@@ -135,10 +135,20 @@ met('forge',R(mix(E('M:metal_slam_01',.8,.8),E('M:metal_hit_04',.7,.6),cloche(57
 met('aimant',R(mix(chute(50,190,1.6,.9,2,.6,2.4)*(1+.5*np.sin(2*np.pi*24*t_(.9))),E('R:chain_03',.8,.5,d=.9,fo=.3),(E('M:metal_hit_02',.8,.7),.18)),RP,.15)); met('cymbale',R(mix(E('S:metal_08',1,.4),f(br(1.8),'high',4200)*np.exp(-t_(1.8)*3.2)*.55,f(br(1.8),'band',[1800,5200])*np.exp(-t_(1.8)*5)*.4,E('S:gong_02',1.3,.35,d=1.6,fo=.6),chute(180,60,22,.4,9,.6)),RG,.2))
 for i,m in enumerate((74,78,81,86,83,90,93,98)): met(f'note{i}',R(mix(nt(m,.7,5.5),(cuivre([(0,(m-24,m-12),.1)],.4,g=.5),0)),RP,.2))
 met('crescendo',R(mix(cuivre([(i*.13,(57+j,61+j,64+j),.1) for i,j in enumerate((0,2,5,9))]+[(.52,(69,73,76,81),.5)],1.5,g=1.3),*[(E('H:hit07',1.2,.25+.1*i,d=.12),i*.13) for i in range(5)]),RG,.18)); met('temps',R(mix(boum(.8,.7,150,44),cuivre([(0,(50,57,62,66),.16)],.7,g=1.2),E('S:bell_02',1.2,.25),f(br(.5),'high',5000)*np.exp(-t_(.5)*12)*.3),RP,.18))
+# ---- les maisons
+met('porte',R(mix(E('S:door_open',1,.7,d=.7,fo=.3),(E('S:bell_03',1.5,.22),.12)),RP,.12),R(mix(E('M:door_open_01',1.1,.6,d=.7,fo=.3),(E('S:bell_03',1.7,.2),.14)),RP,.12))
+met('fouille',mix(E('R:book_02',.8,.6),(E('R:item_wood_02',1,.6),.16),(E('R:item_misc_02',.8,.5),.42),(E('M:wood_hit_05',1.3,.3),.6)),mix(E('R:item_wood_02',.9,.6),(E('R:book_02',.9,.5),.2),(E('M:lock_open_01',1.2,.35),.5)))
+met('cran',mix(E('M:lock_open_01',1.5,.7,d=.2,fo=.1),E('S:switch_01',.8,.6)),mix(E('S:switch_01',.7,.8),E('M:metal_hit_03',1.6,.25,d=.2,fo=.12)))
+met('coffre',R(mix(E('M:metal_slam_01',.75,.7),E('M:lock_open_01',.8,.7),(E('M:door_open_01',.6,.7),.12),(E('R:item_coins_04',.9,1),.3),(E('R:item_coins_02',1,.8),.55),*[(cloche(n,.8,5,.35),.34+i*.06) for i,n in enumerate((81,86,90,93,98))]),RP,.2))
+met('tiroir',mix(E('M:wood_hit_05',1.1,.5),(E('R:item_coins_01',1.1,.7),.08),(E('R:item_wood_02',1,.4),.02)),mix(E('M:wood_hit_08',1.1,.5),(E('R:item_coins_03',1.1,.7),.08)))
+met('piece_c',mix(E('R:chain_01',1.3,.6,d=.4,fo=.2),(E('M:metal_hit_01',1.5,.3,d=.3,fo=.2),.06),*[(cloche(n,.6,7,.35),.1+i*.07) for i,n in enumerate((78,83,90))]))
+met('potion',R(mix(E('W:bubble_01',1.1,.7),(E('W:bubble_03',.9,.6),.14),(E('S:plop_02',1.2,.5),.02),(E('X:healing',1.2,.5,d=1.2,fo=.6),.16),*[(cloche(n,.9,5,.3),.2+i*.07) for i,n in enumerate((74,81,86))]),RP,.16))
+met('alarme',R(mix(*[(mix(E('S:bell_02',1.15,.5,d=.16,fo=.05),cloche(88,.14,18,.7),sin(hz(100),.13,14)*.25),i*.095) for i in range(24)]),RG,.16))
+met('tunnel',R(mix(E('M:door_open_01',.7,.7),chute(260,50,5,.7,4,.6),souffle(.7,1400,240,.3,.6,.7),(E('R:stones_02',.8,.5),.35),(E('S:plop_01',.7,.5),.55)),RP,.18))
 # ---- niveaux : même force ressentie, puis gain par sorte
 def force(x):
     y=f(f(x.mean(0),'high',90),'high',90); w=int(.18*SR); p=np.convolve(y**2,np.ones(w)/w,'same') if len(y)>w else np.array([(y**2).mean()]); return np.sqrt(p.max())
-G=dict(piece=.07,tresor=.13,caisse=.17,loge=.12,trappe=.16,parfait=.2,choc=.27,forge=.24,aimant=.24,cymbale=.28,note=.13,crescendo=.22,temps=.24,att_=.11,touche=.12,recu=.2,pas=.05,clic=.1,choix=.13,refus=.13,sbire=.1,lame=.09,esquive=.13,pop=.12,pouf=.13,boing=.14,canon=.16,tour=.2,bouclier=.14,incante_=.15,casse=.18,gravat=.12,verre=.16,gele=.17,shuriken=.12,ult_=.3,croque=.34,eboule=.3,tonnerre=.32,explose=.27,plouf=.26,ecrase=.27,baleine=.28,lune=.3,tarasque=.3,domaine=.28,combo=.24,acte=.28,ko=.26,fanfare=.22,niveau=.18,folie=.2,gong=.24)
+G=dict(piece_c=.15,porte=.1,fouille=.11,cran=.1,coffre=.27,tiroir=.14,potion=.17,alarme=.24,tunnel=.2,piece=.07,tresor=.13,caisse=.17,loge=.12,trappe=.16,parfait=.2,choc=.27,forge=.24,aimant=.24,cymbale=.28,note=.13,crescendo=.22,temps=.24,att_=.11,touche=.12,recu=.2,pas=.05,clic=.1,choix=.13,refus=.13,sbire=.1,lame=.09,esquive=.13,pop=.12,pouf=.13,boing=.14,canon=.16,tour=.2,bouclier=.14,incante_=.15,casse=.18,gravat=.12,verre=.16,gele=.17,shuriken=.12,ult_=.3,croque=.34,eboule=.3,tonnerre=.32,explose=.27,plouf=.26,ecrase=.27,baleine=.28,lune=.3,tarasque=.3,domaine=.28,combo=.24,acte=.28,ko=.26,fanfare=.22,niveau=.18,folie=.2,gong=.24)
 M={}; pist=[]; pos=.5; marque=np.zeros((2,int(pos*SR))); marque[:,int(.1*SR):int(.1*SR)+60]=np.array([.9,-.9]*30); pist.append(marque)
 for n,V in S.items():
     M[n]=[]

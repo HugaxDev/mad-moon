@@ -26,6 +26,9 @@ export const ACCESSOIRES = {
   marteau: { nom: 'Marteau de régisseur', cat: 'aide', prix: [400, 600], contre: 'Contre les tourelles et les murs', m: [{ mur: .3, deg: .02 }, { mur: .65, deg: .05 }], txt: ['+30 % de dégâts aux tourelles et aux maisons', '+65 % de dégâts aux tourelles et aux maisons, +5 % de dégâts'] },
 };
 export const CLES = Object.keys(ACCESSOIRES);
+// Les composants se trouvent dans les quincailleries. Chacun fait baisser le prix de deux accessoires.
+export const COMPOSANTS = { ressort: { nom: 'Ressort', pour: ['bottines', 'metronome'] }, engrenage: { nom: 'Engrenage', pour: ['marteau', 'boite'] }, velours: { nom: 'Velours', pour: ['plastron', 'corset'] }, cristal: { nom: 'Cristal', pour: ['baguette', 'talisman'] }, aiguille: { nom: 'Aiguille', pour: ['epingle', 'masque'] }, fiole: { nom: 'Alambic', pour: ['cigue', 'sels'] }, ruban: { nom: 'Ruban', pour: ['rose', 'grelot'] } };
+export const RABAIS = 180, POCHE = 3; for (const c in COMPOSANTS) for (const k of COMPOSANTS[c].pour) ACCESSOIRES[k].comp = c;
 const GOUTS = { blaise: { baguette: 5, metronome: 4, masque: 3.4, grelot: 2.6 }, ondine: { metronome: 5, plastron: 3, grelot: 3, baguette: 3.4 }, nivose: { baguette: 4.6, metronome: 4, masque: 3, rose: 2.6 }, pierrot: { plastron: 5, boite: 3.2, talisman: 2.8, corset: 2.6, metronome: 2.6 }, volta: { baguette: 5, metronome: 4.6, masque: 3.6, plastron: 2.2 }, mistral: { bottines: 3.6, baguette: 4.4, rose: 3.2, masque: 3 }, arlequin: { metronome: 4.8, grelot: 3.6, plastron: 3, baguette: 3 }, kage: { masque: 5, rose: 4.2, baguette: 3.6, bottines: 2.8 }, aurore: { boite: 5, metronome: 4, grelot: 3.4, plastron: 2.8 }, vertige: { metronome: 4.6, baguette: 4.2, grelot: 3.4, plastron: 2.4 }, gustave: { plastron: 5, corset: 3, talisman: 3, boite: 2.8, sels: 2.4 }, melodie: { boite: 5, metronome: 4.2, grelot: 3.4, bottines: 2.6, plastron: 2.4 } };
 const SOIN = { aurore: 1, ondine: .3, melodie: .8 }, DUR = { pierrot: 1, gustave: 1.1 }, BASE = { kage: 1, mistral: .7, nivose: .4 }, SORTS = { blaise: 1, volta: 1, vertige: .8, ondine: .6, nivose: .5 }, CTRL = { nivose: 1, arlequin: 1, ondine: .6, kage: .6, vertige: .5, pierrot: .4, gustave: .9, melodie: .8 };
 // Le conseil : ce qu'un bon joueur achèterait maintenant. moi, ennemis : { mage, objets: {cle: 1|2}, poids }
@@ -34,10 +37,10 @@ export function conseil(moi, ennemis) {
   for (const k of CLES) {
     const n = O[k] || 0; if (n >= 2 || (!n && pleins)) continue; let v = G[k] || .8, pq = '';
     for (const e of ennemis) { const p = (e.poids || 1) / total * 3, o = e.objets || {}; if (k === 'cigue') v += p * ((SOIN[e.mage] || 0) * 2 + (o.rose || 0) * .7) * (cogne ? 1 : .6); if (k === 'epingle') v += p * ((DUR[e.mage] || 0) * 1.6 + (o.plastron || 0) * .35 + (o.corset || 0) * .4 + (o.talisman || 0) * .5) * (cogne ? 1 : .5); if (k === 'corset') v += p * ((BASE[e.mage] || 0) * 1.1); if (k === 'talisman') v += p * (SORTS[e.mage] || 0) * .75; if (k === 'sels') v += p * (CTRL[e.mage] || 0) * .8; }
-    if (n) v += 3.2; if (v > best) { best = v; b = k; }
+    if (n) v += 3.2; if (moi.poche?.includes(ACCESSOIRES[k].comp)) v += 1.6; if (v > best) { best = v; b = k; }
   }
   return b;
 }
 export const conseilPart = (mage, n) => (n * 7 + mage.length) % 2 ? 1 : 2;
-export const prixDe = (O, k) => ACCESSOIRES[k]?.prix[O[k] || 0] ?? Infinity;
+export const prixPlein = (O, k) => ACCESSOIRES[k]?.prix[O[k] || 0] ?? Infinity; export const prixDe = (O, k, poche) => prixPlein(O, k) - (poche?.includes(ACCESSOIRES[k]?.comp) ? RABAIS : 0);
 export const avantage = (a, b) => bat(MAGES[a].el, MAGES[b].el) ? 1 : bat(MAGES[b].el, MAGES[a].el) ? -1 : 0;

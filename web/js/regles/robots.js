@@ -20,7 +20,7 @@ export function pense(S, h) {
   if (d > .01 && !h.et.root && !h.prep && hyp(h.vx, h.vz) < .6) { I.bloc = (I.bloc || 0) + .05; if (I.bloc > .8) { I.bloc = 0; I.vt = 0; I.fuit = { f: t + .5, dx: S.al() - .5, dz: S.al() - .5 }; } } else I.bloc = 0;
 }
 
-const vue = q => ({ mage: q.mage, objets: q.objets, poids: 500 + q.st.sous });
+const vue = q => ({ mage: q.mage, objets: q.objets, poche: q.poche, poids: 500 + q.st.sous });
 export const voeu = (S, h) => conseil(vue(h), S.heros.filter(q => q.eq !== h.eq).map(vue));
 function courses(S, h) { for (let i = 0; i < 4; i++) { if (!h.part && Object.keys(h.objets).length >= 2) { if (h.sous < PRIX_PARTITION) return; S.partition(h, 1 + Math.floor(S.al() * 2)); } const k = voeu(S, h); if (!k || !S.achete(h, k)) return; } }
 
@@ -46,11 +46,13 @@ function decide(S, h, N) {
   const tour = S.tours.find(T => !T.mort && T.eq !== h.eq && hyp(T.x - h.x, T.z - h.z) < 12.3), couvert = tour && S.u.some(c => !c.mort && c.eq === h.eq && c !== h && c.type !== 'h' && hyp(c.x - tour.x, c.z - tour.z) < 10.3);
   C.att = 0; C.cible = 0; I.marge = .7;
   // la trappe : rentrer se soigner ou faire ses courses quand personne ne regarde
-  if (!E.length && !(tour && !couvert) && hyp(h.x - D.x, h.z) > 26 && t - (h.frappe || -9) > 2.5 && t > (I.trT || 0)) { const k = voeu(S, h), p = !h.part && Object.keys(h.objets).length >= 2 ? PRIX_PARTITION : k ? prixDe(h.objets, k) : 1e9, vagues = S.ennemis(h.eq, h.x, h.z, 9).length; if (q < .42 || (h.sous >= p + 60 && !vagues && S.al() < .12 + .1 * h.bot) || h.sous > p * 2.2 && S.al() < .3) { if (S.rentre(h)) { I.trT = t + 20; C.att = 0; C.mx = C.mz = 0; I.but = null; return; } } }
+  if (!E.length && !(tour && !couvert) && hyp(h.x - D.x, h.z) > 26 && t - (h.frappe || -9) > 2.5 && t > (I.trT || 0)) { const k = voeu(S, h), p = !h.part && Object.keys(h.objets).length >= 2 ? PRIX_PARTITION : k ? prixDe(h.objets, k, h.poche) : 1e9, vagues = S.ennemis(h.eq, h.x, h.z, 9).length; if (q < .42 || (h.sous >= p + 60 && !vagues && S.al() < .12 + .1 * h.bot) || h.sous > p * 2.2 && S.al() < .3) { if (S.rentre(h)) { I.trT = t + 20; C.att = 0; C.mx = C.mz = 0; I.but = null; return; } } }
   // retraite
   const seuil = I.soin ? .82 : .27 + (E.length && eux > nous * 1.2 ? .14 : 0); I.soin = q < seuil && !(h.et.dernier);
   if (I.soin) {
     const b = S.bonbons.filter(b => t >= b.t && (b.la || b.etoile) && !b.etoile && b.x * s < h.x * s + 6 && hyp(b.x - h.x, b.z - h.z) < 26).sort((a, c) => hyp(a.x - h.x, a.z - h.z) - hyp(c.x - h.x, c.z - h.z))[0];
+    const ph = !b && S.butins.filter(b => b.k === 'bocal' && b.la && hyp(b.X - h.x, b.Z - h.z) < 20 && !E.some(e => hyp(e.x - b.X, e.z - b.Z) < 6)).sort((a, c) => hyp(a.X - h.x, a.Z - h.z) - hyp(c.X - h.x, c.Z - h.z))[0]; if (ph && !E.some(e => hyp(e.x - h.x, e.z - h.z) < 7)) { I.but = [ph.X, ph.Z]; I.marge = .5; return; }
+    if (t > (h.caveT || 0) && h.x * s > 6 && E.length) { const T = S.butins.filter(q => q.k === 'trappe'), a = T.find(q => q.X * s > 0), z = T.find(q => q.X * s < 0); if (a && S.obst.maisons[a.m] && S.obst.maisons[z.m] && hyp(a.X - h.x, a.Z - h.z) < 13 && !E.some(e => hyp(e.x - a.X, e.z - a.Z) < 4)) { I.but = [a.X, a.Z]; I.marge = .4; const e = S.proche(E, h.x, h.z); if (e && hyp(e.x - h.x, e.z - h.z) < 8 && h.ab < 0) sorts(S, h, N, e, true); return; } } // la trappe du cabaret : la sortie des artistes
     I.but = b && !E.some(e => hyp(e.x - b.x, e.z - b.z) < 7) ? [b.x, b.z] : [D.x, D.z]; if (hyp(h.x - D.x, h.z - D.z) < 7) I.but = [h.x, h.z];
     if (E.length) { const e = S.proche(E, h.x, h.z), d = hyp(e.x - h.x, e.z - h.z); if (d < 9) { sorts(S, h, N, e, true); if (d < 6 && h.dash >= 1 && S.al() < .5) S.lance(h, 'E', h.x + (D.x - h.x), h.z + (D.z - h.z) * .3); } if (d < M.por && q > .15) { C.att = 1; C.cible = e.id; } } return;
   }
@@ -68,6 +70,11 @@ function decide(S, h, N) {
   }
   if (c && !veut) { const d = hyp(c.x - h.x, c.z - h.z) || 1; if (d < 10) { sorts(S, h, N, c); I.but = [h.x - (c.x - h.x) / d * 5 - s * 2, h.z - (c.z - h.z) / d * 5]; if (d < M.por) { C.att = 1; C.cible = c.id; } return; } }
   if (et) { I.but = [et.x, et.z]; return; }
+  // fouiller : or répandu, tiroirs, caisses, et le coffre quand la voie est libre
+  const po = S.or.find(o => t > o.d && hyp(o.x - h.x, o.z - h.z) < 11); if (po && !E.length) { I.but = [po.x, po.z]; I.marge = .3; return; }
+  if (I.fo && (!S.butins[I.fo.i].la || t > I.fo.f || E.length)) I.fo = null;
+  if (!I.fo && !E.length && t > (I.foT || 0) && q > .5) { I.foT = t + 2.5 + S.al() * 3; const L = S.butins.filter(b => b.la && b.k !== 'trappe' && b.k !== 'bocal' && !S.heros.some(a => a !== h && a.eq === h.eq && a.ia?.fo?.i === b.i)).map(b => [b, hyp(b.X - h.x, b.Z - h.z) - (b.k === 'coffre' ? 13 : b.k === 'caisse' ? (h.poche.length < 3 ? 5 : 0) : 0)]).filter(b => b[1] < 12 + 2 * h.bot).sort((a, b) => a[1] - b[1])[0]; if (L && S.al() < .45 + .15 * h.bot) I.fo = { i: L[0].i, f: t + 14 }; }
+  if (I.fo) { const b = S.butins[I.fo.i]; I.but = [b.X, b.Z]; I.marge = .5; return; }
   // Tarasque
   if (S.boss) { const viv = [0, 1].map(e => S.heros.filter(a => a.eq === e && !a.mort)), nA = viv[h.eq].length, nE = viv[1 - h.eq].length, b = S.boss, pres = viv[h.eq].filter(a => hyp(a.x, a.z) < 20).length; if ((nA >= 2 && (nE < nA || b.pv < b.pvm * .6 || S.t - 300 > 25)) && q > .55 && (h.niv >= 6 || pres > 1)) { const a = h.place * 2.1 + h.eq, P = Math.min(M.por * .8, 8); I.but = pres < 2 && !(b.frappe > t - 5) ? [-s * 11, (h.place - 1) * 3] : [b.x + Math.sin(a) * P, b.z + Math.cos(a) * P]; const d = hyp(b.x - h.x, b.z - h.z); if (d < M.por + 2 && (pres > 1 || b.frappe > t - 5)) { C.att = 1; C.cible = b.id; sorts(S, h, N, b); } return; } }
   // rues

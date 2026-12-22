@@ -4,7 +4,7 @@ out,mode,*js=sys.argv[1:]; mob=mode=='mobile'
 with sync_playwright() as p:
     port=serveur(); b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=ARGS); w,h=map(int,os.environ.get('TAILLE','844x390' if mob else '1280x720').split('x')); c=b.new_context(viewport={'width':w,'height':h},device_scale_factor=float(os.environ.get('DPR','1.5' if mob else '1')),has_touch=mob,is_mobile=mob,locale='fr-FR'); g=c.new_page()
     g.on('console',lambda m: print('[console]',m.type,m.text[:900]) if m.type in('error','warning') and 'GPU' not in m.text and 'GL ' not in m.text and '404' not in m.text else None); g.on('pageerror',lambda e: print('[erreur]',str(e)[:900]))
-    g.add_init_script(f"try{{localStorage.setItem('mm',JSON.stringify({{mage:'{os.environ.get('MAGE','blaise')}',niv:1,q:0,nom:'Hugo'}}));localStorage.setItem('mm-lecons','1')}}catch(e){{}}"); g.goto(os.environ.get('BASE') or f'http://127.0.0.1:{port}/index.html'); g.wait_for_function('window.pret===1',timeout=120000)
+    g.add_init_script(f"try{{localStorage.setItem('mm-reg',JSON.stringify({{auto:false}}));localStorage.setItem('mm',JSON.stringify({{mage:'{os.environ.get('MAGE','blaise')}',niv:1,q:0,nom:'Hugo'}}));localStorage.setItem('mm-lecons','1')}}catch(e){{}}"); g.goto(os.environ.get('BASE') or f'http://127.0.0.1:{port}/index.html'); g.wait_for_function('window.pret===1',timeout=120000)
     def photo(i): g.screenshot(path=out.replace('.jpg',f'_{i}.jpg'),type='jpeg',quality=88,timeout=120000)
     n=0
     if os.environ.get('MENU'): 

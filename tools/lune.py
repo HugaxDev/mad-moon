@@ -1,6 +1,6 @@
 """La Lune : un visage de plâtre peint, avec grimaces (cibles de déformation) et yeux séparés -> web/assets/lune.glb"""
 import numpy as np,json,struct,math
-rng=np.random.default_rng(3); NC=132; RH=66; RM=9; RB=34
+rng=np.random.default_rng(3); NC=104; RH=54; RM=8; RB=26
 g=lambda x,y,sx,sy:np.exp(-(x/sx)**2-(y/sy)**2)
 t_=np.linspace(-1,1,NC+1); lon=np.pi*(.42*t_+.58*t_**3)
 CR=[(rng.uniform(-3,3),rng.uniform(-1.2,1.2),rng.uniform(.05,.17)) for _ in range(46)]; CR=[c for c in CR if not(abs(c[0])<.95 and -.85<c[1]<.75)]+[(.8,.62,.12),(-.95,.6,.08),(-.85,-.62,.09),(.95,-.45,.07),(-.12,.86,.08),(.3,.95,.05)]

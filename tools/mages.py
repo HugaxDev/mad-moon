@@ -261,6 +261,91 @@ p.boule(o+np.array([0,.03,-.026]),(.153,.155,.16),X2,.55,T,16,9,f=lambda q,d:q*(
 for s in(-1,1): p.tube([o+np.array([s*.006,-.058,.153]),o+np.array([s*.05,-.066,.146]),o+np.array([s*.095,-.05,.12]),o+np.array([s*.12,-.015,.118]),o+np.array([s*.105,.0,.128])],[.007,.011,.007,.004,.002],X2,.56,T,6); p.meche([o+np.array([s*.12,.05,.08]),o+np.array([s*.15,-.03,.06]),o+np.array([s*.14,-.1,.05])],.026,X2,.55)
 p.meche([o+np.array([0,-.115,.13]),o+np.array([0,-.15,.135]),o+np.array([0,-.185,.125])],.018,X2,.56); anneau(p,o+np.array([.056,.012,.156]),.043,.006,OR,.62,T,(1,0,0),(0,1,0),18); p.boule(o+np.array([.056,.012,.155]),(.038,.038,.006),(.8,.45,1.),1.,T,12,6); p.tube([o+np.array([.1,.0,.15]),o+np.array([.13,-.08,.12]),o+np.array([.12,-.17,.09])],.003,OR,.63,T,4)
 t0=o+np.array([0,.12,-.02]); Rt=Rz(-.1)@Rx(-.06); hp=[(-.005,.235,.24),(.0,.25,.255),(.022,.245,.25),(.028,.152,.158),(.05,.148,.154),(.16,.15,.156),(.36,.172,.178),(.375,.165,.17),(.37,.0,.0)]; p.loft([(t0+Rt@np.array([0,y,0]),a,b) for y,a,b in hp],Rt@np.array([1,0,0]),Rt@np.array([0,0,1]),X2,.55,T,24); p.loft([(t0+Rt@np.array([0,y,0]),a,b) for y,a,b in((.045,.153,.159),(.095,.154,.16))],Rt@np.array([1,0,0]),Rt@np.array([0,0,1]),X3,.54,T,24); p.boite(t0+Rt@np.array([.155,.07,.03]),(.02,.06,.05),OR,.62,T,Rt); P.append(p)
+# ------------------------------------------------------------------ GUSTAVE : l'ingénieur de la tour, bras de fer et bouilloire
+p=Perso('gustave',jambe=.94,torse=1.1,epaule=1.42,bras=1.1,tete=.98,taille=1.16); F1=hexa('#6b6570'); F2=hexa('#8f8890'); F3=hexa('#48434f'); RO=hexa('#a5532d'); CB=hexa('#d9803f'); TA=hexa('#7a4a2c'); TA2=hexa('#58331f'); VF=hexa('#2f5a4c'); VF2=hexa('#24443b'); FE=(1.,.62,.2); BB=hexa('#c2662c'); BB2=hexa('#e89a4e'); random.seed(21)
+p.torse([(-.16,.19,.155,0),(-.04,.215,.175,.004),(.14,.225,.185,.012),(.35,.235,.185,.014),(.58,.25,.185,.008),(.76,.25,.175,-.004),(.9,.19,.135,-.012),(.98,.09,.085,-.012)],VF,.42,20)
+# tablier de cuir riveté
+G=[];W=[]
+for i in range(9):
+    a=pi/2+(i-4)*.2; col=[];w=[]
+    for j in range(8): h=-.62+1.34*j/7; y=Y(p,h); k=1.06+.1*max(0,-h); col.append((cos(a)*.232*k,y,sin(a)*.2*k+.012)); w.append(p.bw(y) if h>-.05 else {'pelvis':.6,'thigh_l' if cos(a)>0 else 'thigh_r':.4})
+    G.append(col); W.append(w)
+p.etoffe(G,W,TA,TA2,.55,.018,OR)
+for s in(-1,1): p.tube([(s*.16,Y(p,.7),.16),(s*.15,Y(p,.92),.1),(s*.1,Y(p,.99),-.03),(s*.12,Y(p,.8),-.17)],.02,TA2,.57,[p.bw(Y(p,h)) for h in(.7,.92,.99,.8)],6,plat=.6)
+ceinture(p,Y(p,.02),.236,.196,.095,NOIR,.58,boucle=OR)
+for x in(-.15,-.08,.09,.16): p.boite((x,Y(p,-.03),.17),(.045,.1,.05),TA2,.57,BA); p.tube([(x,Y(p,-.0),.19),(x,Y(p,.07),.195)],.008,F2,.66,BA,5)
+# plastron en treillis de la tour
+A0=[(-.17,Y(p,.45),.19),(.17,Y(p,.45),.19),(.13,Y(p,.82),.165),(-.13,Y(p,.82),.165)]
+for a,b in((0,1),(1,2),(2,3),(3,0),(0,2),(1,3)): p.tube([A0[a],(np.array(A0[a])+np.array(A0[b]))/2+np.array([0,0,.03]),A0[b]],.017,RO if a+b in(2,4) else F2,.64,[p.bw(A0[a][1]),p.bw(Y(p,.63)),p.bw(A0[b][1])],4)
+for q in A0: p.boule(np.array(q)+np.array([0,0,.014]),.026,CB,.62,p.bw(q[1]),8,5)
+p.boule((0,Y(p,.635),.235),(.056,.056,.03),FE,1.,S3,12,7); anneau(p,(0,Y(p,.635),.235),.062,.014,CB,.62,S3,(1,0,0),(0,1,0),18)
+# bouilloire dorsale, manomètre et deux cheminées
+p.loft([((0,Y(p,.18),-.23),.09,.07),((0,Y(p,.22),-.25),.15,.115),((0,Y(p,.72),-.25),.155,.12),((0,Y(p,.8),-.24),.1,.08)],(1,0,0),(0,0,1),F3,.6,S3,18)
+for h in(.28,.47,.66): p.loft([((0,Y(p,h)-.018,-.25),.16,.125),((0,Y(p,h)+.018,-.25),.16,.125)],(1,0,0),(0,0,1),CB,.63,S3,18)
+p.boule((0,Y(p,.47),-.375),(.05,.05,.02),BLANC,.4,S3,12,6); anneau(p,(0,Y(p,.47),-.375),.052,.01,CB,.62,S3,(1,0,0),(0,1,0),16)
+for s in(-1,1): b=np.array([s*.09,Y(p,.72),-.27]); p.tube([b,b+np.array([s*.03,.2,-.03]),b+np.array([s*.05,.42,-.05])],[.045,.042,.05],F1,.64,S3,12); anneau(p,b+np.array([s*.05,.42,-.05]),.056,.015,CB,.62,S3,(1,0,0),(0,0,1),14); p.boule(b+np.array([s*.05,.425,-.05]),(.04,.012,.04),FE,1.,S3,10,4)
+for s in(-1,1):
+    l='l' if s>0 else 'r'; q0,q1,u=p.J['lowerarm_'+l],p.J['hand_'+l],p.J['upperarm_'+l]; U={f'upperarm_{l}':1}; W1={f'lowerarm_{l}':1}; H={f'hand_{l}':1}
+    p.jambe(s,lambda t:.125-.035*t,NOIR2,.47); p.pied(s,TA2,.55,1.28,NOIR); p.loft([((s*p.J['foot_l'][0],.14,-.01),.105,.108),((s*p.J['foot_l'][0],.32,-.02),.115,.115),((s*p.J['foot_l'][0],.35,-.02),.125,.122),((s*p.J['foot_l'][0],.375,-.02),.1,.1)],(1,0,0),(0,0,1),TA2,.56,{f'calf_{l}':1},14); anneau(p,(s*p.J['foot_l'][0],.24,-.015),.114,.012,CB,.62,{f'calf_{l}':1})
+    # épaulière : trois plaques rivetées
+    for i in range(3): c=u+np.array([s*(.0+.055*i),.055-.028*i,0]); p.loft([((c[0]-s*(.075 if i==0 else .04),c[1]-.02*(i==0),c[2]),.1 if i==0 else .15-.012*i,.11 if i==0 else .155-.012*i),((c[0]-s*.02*(i==0),c[1],c[2]),.15-.012*i,.155-.012*i),((c[0]+s*.03,c[1],c[2]),.158-.014*i,.163-.014*i),((c[0]+s*.045,c[1],c[2]),.13-.014*i,.135-.014*i)],(0,0,1),(0,1,0),(F2,F1,RO)[i],.62+.012*i,{f'clavicle_{l}':.25,f'upperarm_{l}':.75} if i==0 else U,14)
+    for k in range(5): a=-.9+k*.45; p.boule(u+np.array([s*.03,.055+.155*cos(a),.16*sin(a)]),.016,CB,.66,U,7,4)
+    if s<0: # grand gantelet de fer : le poing-fusée
+        p.bras(s,lambda t:.1,VF,.42,0,.55); p.loft([((q0[0]-s*.05,q0[1],q0[2]),.1,.1),((q0[0]+s*.0,q0[1],q0[2]),.16,.155),((q0[0]+s*.2,q0[1],q0[2]),.175,.17),((q1[0]+s*.0,q1[1],q1[2]),.185,.18)],(0,0,1),(0,1,0),F1,.62,W1,16)
+        for t in(.12,.5,.88): c=q0+(q1-q0)*t; anneau(p,c,.172+.012*t,.02,CB if t!=.5 else RO,.64,W1,(0,0,1),(0,1,0),18)
+        for k in range(4): a=k*pi/2+.78; c=q0+np.array([0,sin(a)*.13,cos(a)*.13]); p.tube([c+np.array([-s*.1,0,0]),c+np.array([s*.12,0,0])],[.045,.036],F3,.6,W1,9); p.boule(c+np.array([-s*.1,0,0]),(.012,.036,.036),FE,1.,W1,9,5)
+        p.boule(q1+np.array([s*.13,-.005,.0]),(.15,.15,.175),F2,.62,H,14,9,f=lambda q,d:q*np.array([1,1,1])*(1/max(.74,max(abs(d))))*.86)
+        for i in range(4): z=.115-.077*i; p.boite(q1+np.array([s*.25,.015,z]),(.11,.15,.066),F1 if i%2 else F2,.64+.01*(i%2),H); p.boule(q1+np.array([s*.31,.05,z]),.024,CB,.66,H,7,5); p.boite(q1+np.array([s*.235,-.105,z]),(.12,.07,.064),F3,.6,H)
+        p.boite(q1+np.array([s*.1,-.07,.19]),(.17,.075,.08),F2,.63,H)
+    else:
+        p.bras(s,lambda t:.1-.012*t,VF,.42,0,.6); p.loft([((q0[0]+s*.0,q0[1],q0[2]),.1,.096),((q0[0]+s*.05,q0[1],q0[2]),.118,.112),((q0[0]+s*.08,q0[1],q0[2]),.09,.088)],(0,0,1),(0,1,0),VF2,.45,W1,14); p.bras(s,lambda t:.082-.014*(t-.6),PEAU,.30,.6,1); p.main(s,TA2,.55,1.5); c=q0+(q1-q0)*.82; p.loft([((c[0]-s*.06,c[1],c[2]),.09,.088),((c[0]+s*.05,c[1],c[2]),.098,.094)],(0,0,1),(0,1,0),TA,.55,W1,12)
+        g=q1+np.array([s*.08,-.02,.03]); p.tube([g+np.array([0,.02,-.2]),g+np.array([0,.02,.3])],.02,F3,.6,H,8); p.boite(g+np.array([0,.02,.34]),(.075,.12,.07),F2,.64,H); p.boite(g+np.array([0,.085,.4]),(.06,.03,.12),F2,.64,H); p.boite(g+np.array([0,-.045,.4]),(.06,.03,.12),F2,.64,H)
+p.tete(PEAU,larg=1.12,menton=1.1); p.visage(hexa('#4a8a7a'),NOIR,BB,peau=PEAU,oeil=.86,sourire=.006,fache=.45,larg=1.06); o=p.H
+p.boule(o+np.array([0,.05,-.022]),(.166,.15,.17),BB,.44,T,16,9,f=lambda q,d:q*(.82 if d[2]>.2 and d[1]<.5 else 1))
+for i in range(13): a=-1.25+2.5*i/12; b=o+np.array([sin(a)*.128,-.075+.035*abs(sin(a)),cos(a)*.125]); L=.25-.09*abs(sin(a))**2; p.meche([b,b+np.array([sin(a)*.045,-.09,.05*cos(a)+.012]),b+np.array([sin(a)*.03,-L*.78,.055*cos(a)]),b+np.array([sin(a)*-.01,-L-.03*(i%2),.03*cos(a)])],.055,BB,.44+.014*(i%3),{'Head':.85,'spine_03':.15},BB2)
+for s in(-1,1): p.meche([o+np.array([s*.006,-.045,.155]),o+np.array([s*.06,-.05,.17]),o+np.array([s*.125,-.03,.15]),o+np.array([s*.17,.03,.12])],.036,BB2,.47,c2=BB)
+t0=o+np.array([0,.115,-.018]); p.loft([(t0+np.array([0,y,0]),a,b) for y,a,b in((-.006,.205,.225),(.012,.215,.235),(.03,.175,.18),(.1,.168,.172),(.16,.13,.134),(.19,.06,.06),(.193,0,0))],(1,0,0),(0,0,1),F2,.62,T,20); p.loft([(t0+np.array([0,y,0]),a,b) for y,a,b in((.03,.18,.186),(.056,.18,.186))],(1,0,0),(0,0,1),RO,.6,T,20)
+for i in range(8): a=i*pi/4+.39; p.boule(t0+np.array([cos(a)*.18,.043,sin(a)*.186]),.013,CB,.66,T,7,4)
+p.tube([t0+np.array([0,.06,.176]),t0+np.array([0,.15,.13]),t0+np.array([0,.196,0]),t0+np.array([0,.15,-.13])],.018,CB,.64,T,6); lunettes(p,.098,CB,(1.,.7,.3)); P.append(p)
+# ------------------------------------------------------------------ MÉLODIE : la cheffe de fanfare
+p=Perso('melodie',jambe=1.02,epaule=.9,taille=.97); D1=hexa('#2f58c8'); D2=hexa('#1e3582'); D3=hexa('#f6f1e4'); D4=hexa('#e63e5c'); DO=hexa('#ffc845'); HR=hexa('#f07a9c'); HR2=hexa('#ffc2cf'); random.seed(31)
+p.torse([(-.12,.136,.104,-.002),(0,.146,.112,-.004),(.14,.12,.094,.002),(.3,.104,.085,.01),(.46,.12,.1,.015),(.63,.142,.122,.016),(.76,.14,.108,.002),(.9,.116,.086,-.01),(.97,.067,.062,-.012)],D1,.46,18)
+for h in(.2,.33,.46,.59,.72): # brandebourgs
+    y=Y(p,h); w=.075+.035*max(0,h-.3)/.4; zc=.1+.03*min(1,max(0,h-.2)/.4)*(1 if h<.7 else .6)
+    p.tube([(-w,y+.014,zc-.026),(-w*.5,y-.004,zc+.002),(0,y,zc+.012),(w*.5,y-.004,zc+.002),(w,y+.014,zc-.026)],.0085,DO,.63,p.bw(y),5)
+    for s in(-1,0,1): p.boule((s*w,y+(.014 if s else 0),zc-.02 if s else zc+.016),.0145,DO,.64,p.bw(y),8,5)
+for s in(-1,1):
+    l='l' if s>0 else 'r'; q0,q1,u=p.J['lowerarm_'+l],p.J['hand_'+l],p.J['upperarm_'+l]; p.jambe(s,lambda t:.088-.034*t if t<.5 else .071-.02*(t-.5)*2,D3,.42); p.tube([(s*(.012+.165),.86,0),(s*.17,.6,0)],.009,DO,.62,{f'thigh_{l}':1},5)
+    p.bras(s,lambda t:.055-.008*t,D1,.46,0,.86); p.loft([((q1[0]-s*.1,q1[1],q1[2]),.058,.056),((q1[0]-s*.045,q1[1],q1[2]),.074,.07),((q1[0]-s*.03,q1[1],q1[2]),.05,.05)],(0,0,1),(0,1,0),D4,.52,{f'lowerarm_{l}':1},12); anneau(p,(q1[0]-s*.1,q1[1],q1[2]),.06,.009,DO,.62,{f'lowerarm_{l}':1},(0,0,1),(0,1,0)); p.main(s,D3,.4,1.1)
+    p.boule(u+np.array([s*.012,.022,0]),(.088,.058,.096),DO,.63,{f'clavicle_{l}':.3,f'upperarm_{l}':.7},14,7)
+    for i in range(7): b=u+np.array([s*(.012+.08*cos(-1.2+.4*i)),.012,.09*sin(-1.2+.4*i)]); p.tube([b,b+np.array([s*.05,-.055,0])],[.011,.008],DO,.62,{f'upperarm_{l}':1},5)
+bottes(p,NOIR,DO,.46,1.0,D3)
+for s in(-1,1): f=p.J['foot_l']; l='l' if s>0 else 'r'; p.meche([(s*f[0],.45,.085),(s*f[0],.39,.1),(s*f[0],.33,.09)],.018,D4,.5,{f'calf_{l}':1})
+n=8
+for i in range(n): a=(i+.5)*2*pi/n; x,z=sin(a)*.145,-cos(a)*.112; p.chaine(f'jupe_{i}','pelvis',[(x*1.04,Y(p,.06),z*1.06),(x*1.9,.87,z*2.05),(x*2.45,.75,z*2.75)],.42)
+p.basque([f'jupe_{i}' for i in range(n)]+['jupe_0'],None,D4,hexa('#ff7d92'),.48,None,DO); ceinture(p,Y(p,.05),.152,.118,.055,D3,.42,boucle=DO)
+# grande caisse sur la hanche arrière et cymbales dans le dos
+p.loft([((0,1.19,-.15),.0,.0),((0,1.19,-.15),.15,.15),((0,1.19,-.30),.15,.15),((0,1.19,-.30),0,0)],(1,0,0),(0,1,0),D2,.5,S3,20)
+for z in(-.155,-.297): anneau(p,(0,1.19,z),.152,.016,DO,.63,S3,(1,0,0),(0,1,0),22)
+p.boule((0,1.19,-.302),(.138,.138,.012),D3,.4,S3,18,5); p.boule((0,1.19,-.31),(.05,.05,.008),D4,.52,S3,5,4)
+for i in range(8): a=i*pi/4; b=a+pi/8; p.tube([(cos(a)*.155,1.19+sin(a)*.155,-.16),(cos(b)*.158,1.19+sin(b)*.158,-.225),(cos(a+pi/4)*.155,1.19+sin(a+pi/4)*.155,-.295)],.007,D3,.42,S3,4)
+for s in(-1,1): c=np.array([s*.2,1.42,-.2]); Rt=Rz(s*-.5)@Rx(.12); p.loft([(c+Rt@np.array([0,0,z]),r,r) for z,r in((-.03,0),(-.034,.045),(-.012,.06),(.004,.19),(-.004,.192),(-.02,.06),(-.028,0))],Rt@np.array([1,0,0]),Rt@np.array([0,1,0]),DO,.63,S3,24)
+p.loft([((0,1.43,-.004),.075,.07),((0,1.49,.0),.066,.064),((0,1.505,0),.078,.075)],(1,0,0),(0,0,1),D4,.52,{'spine_03':.5,'neck_01':.5},14)
+p.tete(PEAU,menton=.88,larg=.96); p.visage(hexa('#3a78ff'),NOIR,hexa('#c04a6c'),peau=PEAU,oeil=1.14,sourire=.024,bouche=hexa('#b83a54')); o=p.H
+p.boule(o+np.array([0,.032,-.024]),(.162,.162,.17),HR,.44,T,18,10,f=lambda q,d:q*(.8 if d[2]>.28 and d[1]<.45 else 1))
+for x0,x1,y1 in((.03,.13,-.0),(.05,.1,.05),(-.02,-.11,.03),(0,-.145,-.05),(.0,-.05,.07),(.06,.155,-.06)): p.meche([o+np.array([x0,.17,.05]),o+np.array([(x0+x1)*.55,.15,.14]),o+np.array([x1,.075,.142]),o+np.array([x1*1.06,y1,.1])],.034,HR,.44,c2=HR2)
+for s in(-1,1): # couettes à anglaises
+    c=p.chaine('couette_'+('l' if s>0 else 'r'),'Head',[(s*.15,o[1]+.03,-.07),(s*.25,o[1]-.06,-.11),(s*.27,o[1]-.24,-.11),(s*.25,o[1]-.42,-.1)],.2); C=c if isinstance(c,list) and len(c)==4 else p.ch[-1]['pts']; N_=p.ch[-1]['nom']; p.boule((s*.155,o[1]+.035,-.07),(.045,.045,.045),D4,.52,T,8,6)
+    for k in range(3): V=[]; R_=[]; Wk=[];
+    m=16; pts=[]; Wk=[]; Rr=[]
+    for i in range(m+1):
+        u=i/m*3; j=min(2,int(u)); f=u-j; b=np.array(C[j])*(1-f)+np.array(C[j+1])*f; a=i*1.05; rr=.03*(1-i/m*.5); pts.append(b+np.array([cos(a)*rr,0,sin(a)*rr])); Rr.append(max(.004,.052*(1-i/m)**.55)); Wk.append({'Head':1} if u<.35 else {f'{N_}_{min(2,int(round(u-.35)))}':1})
+    p.tube(pts,Rr,HR,.44,Wk,8)
+t0=o+np.array([0,.125,-.02]); Rt=Rx(-.1)@Rz(.06); p.loft([(t0+Rt@np.array([0,y,0]),a,b) for y,a,b in((-.01,.158,.166),(.0,.162,.17),(.08,.156,.164),(.18,.172,.18),(.195,.178,.186),(.206,.164,.172),(.2,0,0))],Rt@np.array([1,0,0]),Rt@np.array([0,0,1]),D2,.5,T,22)
+for y,r in((.01,.166),(.178,.18)): p.loft([(t0+Rt@np.array([0,y-.014,0]),r,r*1.045),(t0+Rt@np.array([0,y+.014,0]),r+.002,r*1.045+.002)],Rt@np.array([1,0,0]),Rt@np.array([0,0,1]),DO,.63,T,22)
+p.loft([(t0+Rt@np.array([0,-.002,.12]),.15,.012),(t0+Rt@np.array([0,-.022,.2]),.128,.012),(t0+Rt@np.array([0,-.042,.25]),.07,.008)],Rt@np.array([1,0,0]),Rt@np.array([0,1,0]),NOIR,.55,T,14); p.boule(t0+Rt@np.array([0,.1,.168]),(.042,.05,.014),DO,.64,T,8,6); p.boule(t0+Rt@np.array([0,.1,.182]),(.018,.022,.01),D4,.52,T,7,5)
+for i in range(5): b=t0+Rt@np.array([0,.185,.12]); p.meche([b,b+np.array([(i-2)*.012,.12,.012]),b+np.array([(i-2)*.03,.23,-.015-.01*i]),b+np.array([(i-2)*.05,.27-.03*abs(i-2),-.07])],.042,D3 if i%2 else D4,.42,T,D3)
+g=p.J['hand_r']+np.array([-.08,-.02,.03]); p.tube([g+np.array([0,.02,-.18]),g+np.array([0,.02,.38])],[.012,.009],D3,.42,{'hand_r':1},7); p.boule(g+np.array([0,.02,-.2]),.034,DO,.64,{'hand_r':1},10,7); p.boule(g+np.array([0,.02,.39]),.02,DO,.64,{'hand_r':1},8,5); P.append(p)
 # ------------------------------------------------------------------ GOLEM : blocs rigides, un par os
 p=Perso('golem',jambe=.92,torse=1.12,epaule=1.5,bras=1.12,taille=1.25); random.seed(2); N1=hexa('#c9b492'); N2=hexa('#a08a6b'); N3=hexa('#ddccad'); BR=(1.,.62,.18); MO=hexa('#6f8f4a')
 def bloc(o,d,c,W,id,g=0):

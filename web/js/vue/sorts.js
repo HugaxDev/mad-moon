@@ -8,6 +8,7 @@ export const PAL = new Proxy(PAL_, { get: (o, k) => o[k] || o[{ caramel: 'feu', 
 const NUM = { feu: 0, eau: 1, glace: 2, terre: 3, foudre: 4, vent: 5, gomme: 6, ombre: 7, lumiere: 8, gravite: 9, fer: 10, son: 11 };
 const POUSS = ['#cbb79d', '#a08a76', '#e2d2b8'];
 
+const e_d = D => D.d;
 export class Sorts {
   constructor(V) { Object.assign(this, { V, E: V.E, M: V.M, T: V.T, S: V.S, L: V.L }); this.tirs = new Map(); this.blocs = new Map(); this.bonb = new Map(); this.doms = []; this.betes = []; this.bulles = new Map(); this.t = 0; this.acc = 0; V.T.disparait = a => this.disparait(a); }
   a(i) { return this.T.par.get(i); }
@@ -244,7 +245,7 @@ export class Sorts {
 
   // --- territoires
   e_domaine(e) {
-    const E = this.E, a = this.a(e.i), P = PAL[e.el]; let k = this.doms.findIndex(d => !d); if (k < 0) k = this.doms.length < ND ? this.doms.length : 0; const D = this.doms[k] = { ...e, t: 0, k, a }; const col = E.col.met({ x: e.x, z: e.z, sx: e.r, sy: 6.5, c: { feu: '#c8321f', eau: '#1b7f9c', glace: '#8fd0f0', terre: '#8a5a33', foudre: '#5a3ac0', vent: '#5abf98', gomme: '#e83a92', ombre: '#1a1030', lumiere: '#f0c24a', gravite: '#4a1f9a' }[e.el], mode: 2, d: 1.25, add: 0, f: o => { if (D.suit && a) { o.x = a.x; o.z = a.z; } } }); D.col = col;
+    const E = this.E, a = this.a(e.i), P = PAL[e.el]; let k = this.doms.findIndex(d => !d); if (k < 0) k = this.doms.length < ND ? this.doms.length : 0; const D = this.doms[k] = { ...e, t: 0, k, a }; const col = E.col.met({ x: e.x, z: e.z, sx: e.r, sy: 6.5, c: { feu: '#c8321f', eau: '#1b7f9c', glace: '#8fd0f0', terre: '#8a5a33', foudre: '#5a3ac0', vent: '#5abf98', gomme: '#e83a92', ombre: '#1a1030', lumiere: '#f0c24a', gravite: '#4a1f9a', son: '#7a2fb8', fer: '#8a5a33' }[e.el], mode: 2, d: 1.25, add: 0, f: o => { if (D.suit && a) { o.x = a.x; o.z = a.z; } } }); D.col = col;
     this.onde(e.x, e.z, e.r * 1.3, P[1], .9); this.son('domaine', e.x, e.z, 1); if (this.pres(e.x, e.z) < e.r + 4) this.V.domaine?.(e); if (e.el === 'lumiere') E.sol.met({ x: e.x, y: .1, z: e.z, sx: e.r, c: '#ffd86a', mode: 4, d: e.d, a: .95, add: .4 }); else D.cer = E.sol.met({ x: e.x, y: .1, z: e.z, sx: e.r, c: P[1], mode: 1, p1: 12, d: e.d, a: .5, f: o => { if (D.suit && a) { o.x = a.x; o.z = a.z; } } });
     if (e.el === 'gravite') { this.sphere(e.x, 3.6, e.z, 1.4, '#b04bff', e.d, 2, { add: 0, f: (o, q) => { const s = 1.5 * Math.min(1, o.t * 3) * (1 + .08 * Math.sin(o.t * 20)); o.sx = o.sy = o.sz = q > .93 ? s * (1 - q) / .07 : s; } }); E.sol.met({ x: e.x, y: 3.6, z: e.z, sx: 4, c: '#e8c8ff', mode: 3, d: e.d, a: .7, rx: .35 }); }
     if (e.el === 'vent') { D.torn = E.col.met({ x: e.x, z: e.z, sx: 3.6, sy: 11, c: '#a8dcc4', mode: 0, d: e.d, add: 0 }); }
@@ -260,6 +261,7 @@ export class Sorts {
       else if (D.el === 'gravite') { for (let i = 0; i < 2 * n; i++) { const a = rnd() * 6.28, q = r * al(.6, 1); E.part(x + Math.cos(a) * q, al(0, 5), z + Math.sin(a) * q, -Math.cos(a) * q * 2.2 - Math.sin(a) * 6, (3.6 - 2) * .8, -Math.sin(a) * q * 2.2 + Math.cos(a) * 6, .45, PAL.gravite[(rnd() * 3) | 0], F.trait, .15, .03, 0, 0, 1, 1.6); } this.M.aspire(x, z, r + 3, dt, 3.6, 46); if (D.t < .1) this.arrache(x, z, r + 2); }
       else if (D.el === 'gomme') { if (rnd() < .5 * n) { const p = au(); E.part(p[0], .2, p[1], 0, al(1, 2.4), 0, 1.3, PAL.gomme[(rnd() * 3) | 0], F.goutte, al(.15, .35), .05, -.6, 0, 0); } }
       else if (D.el === 'lumiere') { for (let i = 0; i < n; i++) { const p = au(); E.part(p[0], .1, p[1], 0, al(1.5, 3.5), 0, 1.1, PAL.lumiere[(rnd() * 3) | 0], rnd() < .4 ? F.petale : F.etoile, .18, .02, 0, 0, .8); } if (rnd() < .1 * n) { const p = au(); E.col.met({ x: p[0], z: p[1], sx: .5, sy: 8, c: '#fff0a8', mode: 1, d: .9, a: .6 }); } }
+      else if (D.el === 'son') { if (rnd() < .7 * n) { const p = au(); E.part(p[0], al(.2, 2), p[1], al(-.6, .6), al(1, 2.4), al(-.6, .6), 1.4, ['#5aa0ff', '#ffd24a', '#ff8fb8'][(rnd() * 3) | 0], F.note, .3, .24, 0, 0, 0, 0, al(-.4, .4), al(-1, 1)); } if (!D.proj) D.proj = [0, 1, 2, 3].map(i => E.col.met({ x, z, sx: 1.1, sy: 9, c: ['#ffd24a', '#5aa0ff', '#ff6fa8', '#8affc0'][i], mode: 1, d: e_d(D), a: .55, f: o => { const a = o.t * (i % 2 ? 1.1 : -1.3) + i * 1.57, q = D.r * (.5 + .3 * Math.sin(o.t * 1.7 + i)); o.x = D.x + Math.cos(a) * q; o.z = D.z + Math.sin(a) * q; } })); }
       else if (D.el === 'feu') { if (rnd() < .5 * n) { const p = au(); E.part(p[0], .1, p[1], al(-1, 1), al(2, 5), al(-1, 1), 1.2, PAL.feu[(rnd() * 3) | 0], F.point, .1, .02, -1); } }
     }
   }

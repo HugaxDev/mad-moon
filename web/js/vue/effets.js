@@ -31,8 +31,8 @@ void main(){ float k=vd.x, f=floor(vd.y+.5), r=length(u), a=0., fin=1.-smoothste
 
 const COMMUN = `attribute vec4 iC,iP,iR; varying vec4 vC,vP,vR; varying vec2 vU; varying vec3 vW,vN; varying float vz;`;
 const LV = pre => `${COMMUN} uniform float uT; ${pre || ''} void main(){ vC=iC; vP=iP; vR=iR; vU=uv; vec3 p=position; vec3 n=normal; ${pre ? 'deforme(p,n);' : ''} vec4 w=modelMatrix*instanceMatrix*vec4(p,1.); vW=w.xyz; vN=normalize(mat3(instanceMatrix)*n); vec4 mv=viewMatrix*w; vz=-mv.z; gl_Position=projectionMatrix*mv; }`;
-const LF = corps => `${COMMUN.replace('attribute vec4 iC,iP,iR;', '')} uniform sampler2D tBruit; uniform float uT; uniform vec3 uCam; ${PROF}
-float br(vec2 p){ return texture2D(tBruit,p).a; } void main(){ vec3 c=vC.rgb; float a=vC.a, k=vP.y; float m=floor(vP.x+.5); float add=vR.x; ${corps} a=clamp(a,0.,1.); if(a<.004) discard; gl_FragColor=vec4(c*a,a*(1.-add)); }`;
+const LF = (corps, occ) => `${COMMUN.replace('attribute vec4 iC,iP,iR;', '')} uniform sampler2D tBruit; uniform float uT; uniform vec3 uCam; ${PROF}
+float br(vec2 p){ return texture2D(tBruit,p).a; } void main(){ vec3 c=vC.rgb; float a=vC.a, k=vP.y; float m=floor(vP.x+.5); float add=vR.x; ${corps} { float pz=lin(texture2D(tProf,gl_FragCoord.xy/uRes).x); ${occ} } a=clamp(a,0.,1.); if(a<.004) discard; gl_FragColor=vec4(c*a,a*(1.-add)); }`;
 
 class Lot { // famille d'objets instanciés
   constructor(scene, geo, vs, fs, max, ordre = 0, cote = THREE.DoubleSide) {
@@ -88,7 +88,7 @@ export class Effets {
   constructor(scene, dur = 1) {
     this.scene = scene; this.N = Math.round(5200 * dur); const q = new THREE.PlaneGeometry(2, 2), g = this.pg = new THREE.InstancedBufferGeometry(); g.index = q.index; g.setAttribute('position', q.attributes.position); this.pa = [0, 1, 2, 3, 4].map(i => { const a = new THREE.InstancedBufferAttribute(new Float32Array(this.N * 4), 4); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute('a' + i, a); return a; }); this.pa[0].array.fill(-99); this.pa[1].array.fill(.001); g.instanceCount = 0; this.pi = 0; this.pn = 0;
     const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ vertexShader: PV, fragmentShader: PF, uniforms: FX, ...PM })); m.frustumCulled = false; m.renderOrder = 5; scene.add(m); this.dens = dur;
-    this.sol = new Lot(scene, new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), LV(), LF(DISQUE), 90, 0); this.sph = new Lot(scene, new THREE.SphereGeometry(1, 28, 18), LV(`void deforme(inout vec3 p, inout vec3 n){ if(iP.x>7.5){ float s=sin(p.x*4.6+iR.w*7.)+sin(p.y*5.2+iR.w*3.-iP.y*4.)+sin(p.z*4.9+iR.w*5.); p*=1.+s*.12; n=normalize(n+vec3(cos(p.x*4.6+iR.w*7.),cos(p.y*5.2+iR.w*3.),cos(p.z*4.9+iR.w*5.))*.35); } }`), LF(SPHERE), 60, 3, THREE.FrontSide); this.col = new Lot(scene, new THREE.CylinderGeometry(1, 1, 1, 64, 14, true).translate(0, .5, 0), LV(COLV), LF(COLONNE), 40, 2);
+    this.sol = new Lot(scene, new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), LV(), LF(DISQUE, 'float to=.32+vz*.035; a*=smoothstep(to+.5,to,vz-pz);'), 90, 0); this.sph = new Lot(scene, new THREE.SphereGeometry(1, 28, 18), LV(`void deforme(inout vec3 p, inout vec3 n){ if(iP.x>7.5){ float s=sin(p.x*4.6+iR.w*7.)+sin(p.y*5.2+iR.w*3.-iP.y*4.)+sin(p.z*4.9+iR.w*5.); p*=1.+s*.12; n=normalize(n+vec3(cos(p.x*4.6+iR.w*7.),cos(p.y*5.2+iR.w*3.),cos(p.z*4.9+iR.w*5.))*.35); } }`), LF(SPHERE, 'a*=clamp((pz-vz)/.4+.35,0.,1.);'), 60, 3, THREE.FrontSide); this.col = new Lot(scene, new THREE.CylinderGeometry(1, 1, 1, 64, 14, true).translate(0, .5, 0), LV(COLV), LF(COLONNE, 'a*=clamp((pz-vz)/.6,0.,1.);'), 40, 2);
     this.rubans(); this.lumi = []; this.taches = []; this.secousse = 0; this.t = 0; this.grades = [];
   }
   // particule : p(position) v(vitesse) d(durée) c(couleur) f(forme) s0,s1(tailles) g(gravité) r(frein) rot,vr,etire,add
@@ -113,10 +113,10 @@ export class Effets {
   }
   // ---- lumières, secousses, ambiance
   lum(x, y, z, r, c, d = .4, i = 1, o = {}) { const l = { x, y, z, r, c: C(c), d, i, t: 0, ...o }; this.lumi.push(l); return l; }
-  secoue(f, x, z) { const d = x === undefined ? 0 : Math.hypot(x - U.uHero.value.x, z - U.uHero.value.z); this.secousse = Math.min(1.6, Math.max(this.secousse, f * Math.max(0, 1 - d / 34))); }
-  choc(f = 1, d = .09, c = '#ff2a1a') { this.chocs = { t: 0, d, f }; G.uChocC.value.setRGB(...C(c)); }
-  refrac(x, y, z, f = 1, d = .5, R = .5) { this.ondes ||= []; if (this.ondes.length > 1) this.ondes.shift(); this.ondes.push({ x, y, z, f, d, R, t: 0 }); }
-  lignes(x, y, z, f = .8, d = .2) { this.lig = { x, y, z, f, d, t: 0, g: rnd() }; }
+  secoue(f, x, z) { const d = x === undefined ? 0 : Math.hypot(x - U.uHero.value.x, z - U.uHero.value.z); this.secousse = Math.min(1.6, Math.max(this.secousse, f * (this.douceur ?? 1) * Math.max(0, 1 - d / 34))); }
+  choc(f = 1, d = .09, c = '#ff2a1a') { if (this.sansFlash) return; this.chocs = { t: 0, d, f }; G.uChocC.value.setRGB(...C(c)); }
+  refrac(x, y, z, f = 1, d = .5, R = .5) { f *= this.douceur ?? 1; if (!f) return; this.ondes ||= []; if (this.ondes.length > 1) this.ondes.shift(); this.ondes.push({ x, y, z, f, d, R, t: 0 }); }
+  lignes(x, y, z, f = .8, d = .2) { if (this.sansFlash) return; this.lig = { x, y, z, f, d, t: 0, g: rnd() }; }
   grade(c, expo, d, monte = .15) { this.grades.push({ c: C(c), expo, d, t: 0, monte }); }
   apres(d, f) { this.taches.push({ t: this.t + d, f }); }
   pendant(d, f) { this.taches.push({ t: this.t, fin: this.t + d, f, deb: this.t, d }); }

@@ -10,7 +10,7 @@ export const MATIERE = { feu: ['#ff9a5a', 0, .9], eau: ['#6fd0e6', 0, 0], glace:
 
 // [clip, vitesse, départ, durée affichée, haut du corps seulement]
 const G = (n, v = 1, t0 = 0, d, haut = true, x = {}) => ({ n, v, t0, d, haut, ...x });
-const ATT = { blaise: [G('Spell_Simple_Shoot', 1.3), G('Punch_Cross', 1.9, .1, .45)], ondine: [G('Spell_Simple_Shoot', 1.2), G('Punch_Jab', 1.8, 0, .42)], nivose: [G('Sword_Light_A', 1), G('Sword_Light_B', 1.1)], pierrot: [G('Melee_Hook', 1), G('Punch_Cross', 1.6, .1, .55)], volta: [G('Spell_Simple_Shoot', 1.6), G('Punch_Jab', 2.2, 0, .36)], mistral: [G('OverhandThrow', 2.4, .25, .42), G('Spell_Simple_Shoot', 1.4)], arlequin: [G('Punch_Jab', 1.8, 0, .42), G('Sword_Light_B', 1.1)], kage: [G('Sword_Light_A', 1.1), G('Punch_Jab', 2, 0, .38), G('Kick', 2, .1, .5, false)], aurore: [G('Spell_Simple_Shoot', 1.2), G('Sword_Light_B', 1)], vertige: [G('Spell_Simple_Shoot', 1.2), G('OverhandThrow', 2.6, .3, .4)] };
+const ATT = { blaise: [G('Spell_Simple_Shoot', 1.3), G('Punch_Cross', 1.9, .1, .45)], ondine: [G('Spell_Simple_Shoot', 1.2), G('Punch_Jab', 1.8, 0, .42)], nivose: [G('Sword_Light_A', 1), G('Sword_Light_B', 1.1)], pierrot: [G('Melee_Hook', 1), G('Punch_Cross', 1.6, .1, .55)], volta: [G('Spell_Simple_Shoot', 1.6), G('Punch_Jab', 2.2, 0, .36)], mistral: [G('OverhandThrow', 2.4, .25, .42), G('Spell_Simple_Shoot', 1.4)], arlequin: [G('Punch_Jab', 1.8, 0, .42), G('Sword_Light_B', 1.1)], kage: [G('Sword_Light_A', 1.1), G('Punch_Jab', 2, 0, .38), G('Kick', 2, .1, .5, false)], aurore: [G('Spell_Simple_Shoot', 1.2), G('Sword_Light_B', 1)], vertige: [G('Spell_Simple_Shoot', 1.2), G('OverhandThrow', 2.6, .3, .4)], gustave: [G('Punch_Cross', 1.5, .1, .55), G('Melee_Hook', 1.1), G('Punch_Jab', 1.5, 0, .5)], melodie: [G('Sword_Light_A', 1.2), G('Sword_Light_B', 1.2), G('Spell_Simple_Shoot', 1.4)] };
 const SORT = {
   blaise: { A: G('Spell_Double_Idle_Loop', 1, 0, .75), B: G('Sword_GroundPound', 1.5, 0, .75), C: G('Slide_Loop', 1, 0, .4, false), U: G('MonsterTransformation', 1.7, 0, 1.3, false) },
   ondine: { A: G('Farm_ScatteringSeeds', 1.9, .1, .7), B: G('Spell_Simple_Shoot', 1), C: G('Sword_GroundPound', 1.6, 0, .7), U: G('Sword_UpperCut', .8, 0, .85, false) },
@@ -21,6 +21,8 @@ const SORT = {
   arlequin: { A: G('Fish_Cast', 2.8, .3, .55), B: G('Farm_ScatteringSeeds', 1.8, .1, .7), C: G('Dance_Loop', 1.6, 0, .65, false), U: G('Celebration', 1.8, .3, 1.3, false) },
   kage: { A: G('Sword_Regular_A', 1), B: G('Sword_Light_C', 1.4, 0, .6), C: G('BackFlip', 2.6, .3, .5, false), U: G('NinjaJump_Start', 1.4, 0, .7, false), re: G('Sword_Aerial_A', 1, 0, .4, false) },
   aurore: { A: G('Spell_Simple_Shoot', .9), B: G('Spell_Double_Enter', 1.1, 0, .7), C: G('Spell_Simple_Enter', 1.2, 0, .55), U: G('Dance_Loop', 1.2, 0, 2.2, false) },
+  gustave: { A: G('Punch_Cross', 1.1, .08, .8, false), B: G('Spell_Double_Enter', 1.4, 0, .8), C: G('MonsterTransformation', 2, .2, .8, false), U: G('Sword_GroundPound', .8, 0, 1.5, false) },
+  melodie: { A: G('Sword_Light_C', 1.2, 0, .6), B: G('Celebration', 2, .3, .7), C: G('Dance_Loop', 1.7, 0, .9, false), U: G('Dance_Loop', 1.3, 0, 2.4, false) },
   vertige: { A: G('Spell_Simple_Shoot', 1), B: G('Sword_GroundPound', 1.6, 0, .7), C: G('Slide_Start', 1.6, 0, .4, false), U: G('Spell_Double_Enter', .8, 0, 1.2) },
 };
 const EFFORT = new Set(['Idle_Loop']);
@@ -58,7 +60,7 @@ export class Troupe {
     const b = a.b, n = b.length; if (!n) return; let i = n - 1; while (i > 0 && b[i].t > tr) i--; const p = b[i], q = b[Math.min(n - 1, i + 1)]; let x, z, c = p.cap; if (q === p) { const k = Math.min(.12, Math.max(0, tr - p.t)), o = b[n - 2]; const dt = o ? p.t - o.t : 0; if (o && dt > .01 && !p.saut && !(p.fl & (FL.air | FL.stun | FL.gel))) { x = p.x + (p.x - o.x) / dt * k; z = p.z + (p.z - o.z) / dt * k; } else { x = p.x; z = p.z; } } else if (q.saut) { x = p.x; z = p.z; } else { const u = Math.max(0, Math.min(1, (tr - p.t) / (q.t - p.t))); x = p.x + (q.x - p.x) * u; z = p.z + (q.z - p.z) * u; c = u > .5 ? q.cap : p.cap; } const e = tr >= q.t || q.t - tr < .02 ? q : p; a.fl = e.fl; a.pv = e.pv; return [x, z, c];
   }
   // --- gestes
-  attaque(a, gros) { if (a.genre === 'colosse') { a.corps.joue('Sword_GroundPound', { v: 1.6, d: .72 }); return; } if (a.genre === 'golem') { a.corps.joue(a.nAtt++ % 2 ? 'Melee_Hook' : 'Punch_Cross', { v: 1.3, d: .6 }); return; } if (a.corps) { const L = ATT[a.mage], g = L[gros ? L.length - 1 : a.nAtt++ % L.length]; a.corps.joue(g.n, { v: g.v, t0: g.t0, d: g.d, haut: g.haut, fi: .05 }); a.attT = U.uT.value; } else { a.att = .001; } }
+  attaque(a, gros) { if (a.genre === 'colosse') { a.corps.joue('Sword_GroundPound', { v: 1.6, d: .72 }); return; } if (a.genre === 'golem') { a.corps.joue(a.nAtt++ % 2 ? 'Melee_Hook' : 'Punch_Cross', { v: 1.3, d: .6 }); return; } if (a.corps) { const L = ATT[a.mage] || ATT.blaise, g = L[gros ? L.length - 1 : a.nAtt++ % L.length]; a.corps.joue(g.n, { v: g.v, t0: g.t0, d: g.d, haut: g.haut, fi: .05 }); a.attT = U.uT.value; } else { a.att = .001; } }
   sort(a, mage, q) { const g = SORT[mage]?.[q]; if (!a.corps || !g) return; a.corps.joue(g.n, { v: g.v, t0: g.t0, d: g.d, haut: g.haut, fi: .05, boucle: /_Loop$/.test(g.n) }); a.attT = U.uT.value; }
   touche(a, v) { a.flash = 1; if (a.corps) a.corps.coup = Math.min(1.6, a.corps.coup + v / a.pvm * 6 + .15); }
   // --- image

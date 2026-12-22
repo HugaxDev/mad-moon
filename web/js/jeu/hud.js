@@ -1,5 +1,5 @@
 // Interface de jeu : boutons, plan, score, cartes de pouvoir, annonces.
-import { MAGES, SECOND, POUVOIRS, ELS } from '../regles/mages.js'; import { COMBOS } from '../regles/partie.js'; import { MAISONS, L, H } from '../regles/carte.js'; import { FL } from '../regles/photo.js'; import { icone, iconeP, fond } from './icones.js'; import { TACTILE, lettres } from './commandes.js';
+import { MAGES, SECOND, POUVOIRS, ELS } from '../regles/mages.js'; import { COMBOS } from '../regles/partie.js'; import { MAISONS, L, H } from '../regles/carte.js'; import { FL } from '../regles/photo.js'; import { icone, iconeP, fond } from './icones.js'; import { TACTILE, lettres } from './commandes.js'; import { Loge } from './loge.js';
 const el = (h, p) => { const d = document.createElement('div'); d.innerHTML = h.trim(); const e = d.firstChild; p?.append(e); return e; }, ech = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 export const portrait = m => `assets/portraits/${m}.webp`;
 export class Hud {
@@ -11,12 +11,14 @@ export class Hud {
     this.men = el(`<button class="rond menu" aria-label="Menu">≡</button>`, h); this.men.onclick = () => this.menu(); this.pin = el(`<div class="ping"></div>`, h); this.pv_ = el(`<div class="pouvoirs"></div>`, h);
     this.B = {}; this.btn = el(`<div class="boutons"></div>`, h); const met = (k, ic, f, x = '') => { const b = el(`<div class="b b-${k} ${x}" style="--f:${f}"><div class="d">${ic}</div><div class="cd"></div><span class="n"></span><kbd></kbd></div>`, this.btn); this.B[k] = { e: b, cd: b.querySelector('.cd'), n: b.querySelector('.n'), k: b.querySelector('kbd') }; };
     met('att', icone('attaque'), 'radial-gradient(circle at 35% 28%,#e9573a,#7d1717 78%)'); met('E', icone('esquive'), 'radial-gradient(circle at 35% 28%,#5a6a8a,#1d2438 78%)'); for (const q of ['A', 'B', 'C', 'U']) met(q, icone(J.mage + q), fond(M.el)); met('D', icone('seconde'), 'radial-gradient(circle at 35% 28%,#6a6274,#2a2236 78%)', 'vide');
-    if (TACTILE) { this.man = el(`<div class="manche"><i></i></div>`, h); this.manI = this.man.firstChild; } else { this.vis = el(`<div class="viseur"></div>`, h); lettres().then(o => { for (const k in o) if (this.B[k]) this.B[k].k.textContent = o[k]; this.B.att.k.textContent = 'Clic'; }); this.inv = el(`<div class="invite">Clique pour jouer</div>`, h); this.inv.onclick = () => J.C.capture(); }
+    if (TACTILE) { this.man = el(`<div class="manche"><i></i></div>`, h); this.manI = this.man.firstChild; } else { this.vis = el(`<div class="viseur"></div>`, h);  this.inv = el(`<div class="invite">Clique pour jouer</div>`, h); this.inv.onclick = () => J.C.capture(); }
+    this.loge = new Loge(this);  this.haut.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); this.loge.scores(!this.loge.sc); });
     this.place(); this.surT = () => this.place(); addEventListener('resize', this.surT); this.n = 0; this.file = []; this.anT = 0; this.mortE = null; this.cache = {};
   }
-  place() { const h = this.h, H_ = h.clientHeight || innerHeight, W = h.clientWidth || innerWidth; this.W = W; this.H = H_; const s = this.s = TACTILE ? Math.max(.78, Math.min(1.35, H_ / 385)) : 1; if (!TACTILE) return; const r = 22, P = { att: [88, 82, 47], E: [196, 46, 29], A: [194, 118, 33], B: [143, 180, 33], C: [70, 194, 33], U: [238, 194, 37], D: [184, 254, 29] }; this.Z = {}; for (const k in P) { const [x, y, q] = P[k], b = this.B[k].e; b.style.cssText += `;width:${q * 2 * s}px;height:${q * 2 * s}px;right:${(x - q) * s + r - 8}px;bottom:${(y - q) * s + 4}px`; this.Z[k] = [W - (x * s + r - 8), H_ - (y * s + 4), q * s]; } this.mancheRepos(); }
+  regle() { lettres(this.J.reg.touches).then(T => { this.T = T; this.loge.touches(T); if (!TACTILE) for (const k in this.B) this.B[k].k.textContent = T[k]; }); this.place(); }
+  place() { const h = this.h, H_ = h.clientHeight || innerHeight, W = h.clientWidth || innerWidth; this.W = W; this.H = H_; const s = this.s = TACTILE ? Math.max(.78, Math.min(1.35, H_ / 385)) * (this.J.reg.taille || 1) : 1; if (!TACTILE) return; const r = 22, P = { att: [88, 82, 47], E: [196, 46, 29], A: [194, 118, 33], B: [143, 180, 33], C: [70, 194, 33], U: [238, 194, 37], D: [184, 254, 29] }; this.Z = {}; for (const k in P) { const [x, y, q] = P[k], b = this.B[k].e; b.style.left = b.style.right = ''; b.style.cssText += `;width:${q * 2 * s}px;height:${q * 2 * s}px;${this.J.reg.gaucher ? 'left' : 'right'}:${(x - q) * s + r - 8}px;bottom:${(y - q) * s + 4}px`; this.Z[k] = [this.J.reg.gaucher ? x * s + r - 8 : W - (x * s + r - 8), H_ - (y * s + 4), q * s]; } this.mancheRepos(); }
   quelBouton(x, y) { let b = null, m = 1e9; for (const k in this.Z) { if (k === 'D' && !this.J.a.h?.[12]) continue; const [X, Y, r] = this.Z[k], d = Math.hypot(x - X, y - Y); if (d < r + 11 && d - r < m) { m = d - r; b = k; } } return b; }
-  mancheRepos() { if (this.man) { this.man.style.left = 104 * this.s + 'px'; this.man.style.top = this.H - 104 * this.s + 'px'; this.man.classList.remove('on'); this.manI.style.transform = ''; } }
+  mancheRepos() { if (this.man) { this.man.style.left = (this.J.reg.gaucher ? this.W - 104 * this.s : 104 * this.s) + 'px'; this.man.style.top = this.H - 104 * this.s + 'px'; this.man.classList.remove('on'); this.manI.style.transform = ''; } }
   manche(c, dx, dy) { if (!this.man) return; if (!c) return this.mancheRepos(); this.man.classList.add('on'); this.man.style.left = c[0] + 'px'; this.man.style.top = c[1] + 'px'; const l = Math.hypot(dx, dy), k = l > 52 ? 52 / l : 1; this.manI.style.transform = `translate(${dx * k}px,${dy * k}px)`; }
   enfonce(b, v) { this.B[b]?.e.classList.toggle('bas', !!v); }
   refuse(b) { const e = this.B[b]?.e; if (!e) return; e.classList.remove('non'); void e.offsetWidth; e.classList.add('non'); }
@@ -36,8 +38,8 @@ export class Hud {
   offChoisi(k) { this.off.fait = 1; const b = this.offz.querySelectorAll('button')[k]; b?.classList.add('pris'); this.offz.classList.add('ferme'); setTimeout(() => { if (this.off?.fait) { this.offz.className = 'offres'; this.offz.innerHTML = ''; } }, 420); }
   pris(e) { if (e.type === 'magie') { const M = MAGES[e.c], b = this.B.D; b.e.classList.remove('vide'); b.e.style.setProperty('--f', fond(M.el)); b.e.querySelector('.d').innerHTML = icone(e.c + SECOND[e.c]); this.petit(`Seconde magie : ${M[SECOND[e.c]].nom}`); } else { el(`<span title="${POUVOIRS[e.c].nom}">${iconeP(e.c)}</span>`, this.pv_); this.petit(POUVOIRS[e.c].nom); } }
   // --- mort
-  mort(k, e) { this.mortE?.remove(); const T = this.J.V.T; this.mortE = el(`<div class="mort"><h3>${k ? `${ech(k.nom)} t’a eu` : 'La Lune t’a croqué'}</h3><p>Retour en scène dans <b>${Math.ceil(e.T)}</b> s</p></div>`, this.h); this.mortF = performance.now() + e.T * 1000; } revient() { this.mortE?.remove(); this.mortE = null; }
-  cacheTout() { this.h.classList.add('fin'); this.fini = 1; }
+  mort(k, e) { this.mortE?.remove(); const T = this.J.V.T; this.mortE = el(`<div class="mort"><h3>${k ? `${ech(k.nom)} t’a eu` : 'La Lune t’a croqué'}</h3><p>Retour en scène dans <b>${Math.ceil(e.T)}</b> s</p></div>`, this.h); this.mortF = performance.now() + e.T * 1000; this.loge.scores(0); } revient() { this.mortE?.remove(); this.mortE = null; }
+  cacheTout() { this.h.classList.add('fin'); this.fini = 1; this.loge.ferme(); this.loge.scores(0); }
   menu() { this.J.surMenu?.(); }
   // --- chaque image
   maj(dt) {
@@ -49,7 +51,7 @@ export class Hud {
       const s = T.score || [0, 0], mo = T.camp; mis('sb', s[mo], v => this.sB.textContent = v); mis('sr', s[1 - mo], v => this.sR.textContent = v); const tt = Math.max(0, J.tr || 0); mis('tt', `${Math.floor(tt / 60)}:${String(Math.floor(tt % 60)).padStart(2, '0')}`, v => this.tT.textContent = v); mis('ac', V.acte, v => { this.tA.textContent = ['I', 'II', 'III'][v]; this.haut.dataset.acte = v; }); for (const q of T.par.values()) if (q.type === 'c') mis('c' + q.eq, Math.round(q.pv / q.pvm * 100), v => (q.eq === mo ? this.cB : this.cR).style.setProperty('--q', v + '%'));
       if (!J.M.local) mis('pi', J.M.ping ? Math.round(J.M.ping) + ' ms' : '', v => { this.pin.textContent = v; }); }
     if (this.mortE) { const v = Math.max(0, Math.ceil((this.mortF - performance.now()) / 1000)); mis('mo', v, () => { const b = this.mortE.querySelector('b'); if (b) b.textContent = v; }); }
-    if (this.off && !this.off.fait && performance.now() - this.off.t > 26000 && a.pv > 0) { this.J.choisit(0); } if (this.n % 8 === 0) this.dessinePlan();
+    if (this.off && !this.off.fait && performance.now() - this.off.t > 26000 && a.pv > 0) { this.J.choisit(0); } if (this.n % 8 === 0) this.dessinePlan(); if (this.n % 6 === 3) this.loge.maj();
   }
   dessinePlan() {
     const J = this.J, V = J.V, T = V.T, x = this.cx, W = 264, Hh = 120, k = W / (L * 2), inv = T.camp ? -1 : 1, X = v => W / 2 + v * k * inv, Y = v => Hh / 2 + v * k * inv; x.clearRect(0, 0, W, Hh); x.fillStyle = '#2a2140d8'; x.beginPath(); x.roundRect(1, 1, W - 2, Hh - 2, 12); x.fill(); x.strokeStyle = '#c9a56a55'; x.lineWidth = 13; x.lineJoin = 'round'; for (const r of [-1, 1]) { x.beginPath(); [[-50, 4 * r], [-38, 22 * r], [38, 22 * r], [50, 4 * r]].forEach(([a, b], i) => x[i ? 'lineTo' : 'moveTo'](X(a), Y(b))); x.stroke(); }
@@ -58,5 +60,5 @@ export class Hud {
     for (const q of T.par.values()) if (q.type === 'h' && q.pv > 0 && !(q.fl & FL.invis && q.eq !== T.camp)) { const X_ = X(q.x), Y_ = Y(q.z), im = (this.im ||= {})[q.mage] ||= Object.assign(new Image(), { src: portrait(q.mage) }); x.save(); x.beginPath(); x.arc(X_, Y_, q.id === J.moi ? 10.5 : 9, 0, 7); x.fillStyle = q.id === J.moi ? '#ffe08a' : col(q); x.fill(); x.beginPath(); x.arc(X_, Y_, q.id === J.moi ? 8 : 7, 0, 7); x.clip(); if (im.complete && im.naturalWidth) x.drawImage(im, X_ - 9, Y_ - 9, 18, 18); x.restore(); }
     const l = V.L.att; if (l) { x.strokeStyle = '#ff3a2a'; x.lineWidth = 3; x.beginPath(); x.arc(X(l.x), Y(l.z), l.r * k, 0, 7); x.stroke(); }
   }
-  detruit() { removeEventListener('resize', this.surT); this.h.innerHTML = ''; this.h.hidden = true; }
+  detruit() { this.loge.detruit(); removeEventListener('resize', this.surT); this.h.innerHTML = ''; this.h.hidden = true; }
 }

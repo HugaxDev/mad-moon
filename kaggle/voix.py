@@ -23,10 +23,10 @@ for tour in range(3):
         try:
             torch.manual_seed(100+tour*17+len(k)); w=m.generate(t,language_id='fr',exaggeration=[.75,.6,.9][tour],cfg_weight=[.4,.5,.3][tour],temperature=[.8,.7,.8][tour])
             x=w.squeeze().cpu().numpy().astype('float32'); a=np.abs(x); q=np.where(a>.02*a.max())[0]; x=x[max(0,q[0]-600):q[-1]+2500]; x/=np.abs(x).max()*1.05
-            f=f'{k}_{tour}.wav'; sf.write(f,x,m.sr); g=' '.join(s.text for s in W.transcribe(f,language='fr')[0]); s=difflib.SequenceMatcher(None,N(t),N(g)).ratio()
+            f=f'{k}_{tour}.wav'; sf.write(f,x,m.sr); g=' '.join(s.text for s in W.transcribe(np.interp(np.arange(0,len(x),m.sr/16000),np.arange(len(x)),x).astype('float32'),language='fr')[0]); s=difflib.SequenceMatcher(None,N(t),N(g)).ratio()
             print(k,tour,round(s,2),'|',g,'|',round(len(x)/m.sr,2),'s en',round(time.time()-t0,1),flush=True)
             if s>meta.get(k,{}).get('s',-1): meta[k]=dict(f=f,s=s,g=g,d=len(x)/m.sr)
         except Exception: traceback.print_exc()
         json.dump(meta,open('voix.json','w'),ensure_ascii=False,indent=1)
 for k,v in meta.items(): sh(f"ffmpeg -y -loglevel error -i {v['f']} -ac 1 -ar 44100 -b:a 112k {k}.mp3")
-sh('rm -f *.wav; tar cf voix.tar *.mp3 voix.json; ls | wc -l')
+sh('tar cf voix.tar *.mp3 voix.json; ls | wc -l')

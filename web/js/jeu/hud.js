@@ -23,6 +23,7 @@ export class Hud {
   verrou(v) { if (this.inv) this.inv.hidden = v; }
   // --- annonces, une à la fois
   annonce(t, s = '', c = 'or', d = 2.4) { if (this.fini) return; this.file.push([t, s, c, d]); if (this.file.length > 3) this.file.splice(0, this.file.length - 3); }
+  lecon(t) { if (!t) { this.lc?.remove(); this.lc = null; return; } this.lc?.remove(); this.lc = el(`<div class="lecon"><i>✓</i><span>${ech(t)}</span></div>`, this.h); } leconFaite() { this.lc?.classList.add('ok'); } cacheLecon(v) { if (this.lc) this.lc.hidden = !!v; }
   petit(t) { const e = el(`<div>${ech(t)}</div>`, this.pet); setTimeout(() => e.remove(), 1900); while (this.pet.children.length > 3) this.pet.firstChild.remove(); }
   touche() { if (this.vis) { this.vis.classList.remove('hit'); void this.vis.offsetWidth; this.vis.classList.add('hit'); } }
   direction(a) { const e = el(`<div class="dirh" style="transform:rotate(${-a}rad)"><i></i></div>`, this.h); setTimeout(() => e.remove(), 700); }

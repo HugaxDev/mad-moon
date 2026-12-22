@@ -48,10 +48,10 @@ void main(){
     c=mix(c,k,m*.88); if(!ciel){ float an2=smoothstep(.35,.0,abs(r-R)); c=mix(c,vec3(1.,.95,.85),an2*.8); } }
   c=mix(c,uEncre,bord*.86);
   // --- effets et halos
-  vec4 fx=texture2D(tFx,uv); vec3 b1=texture2D(tB1,uv).rgb,b2=texture2D(tB2,uv).rgb; float gr=texture2D(tBruit,gl_FragCoord.xy/256.).g; vec3 halo=b1*.55+b2*.75; c=c*(1.-clamp(fx.a,0.,1.))+fx.rgb; c+=halo*(.82+.36*gr);
+  vec4 fx=texture2D(tFx,uv); vec3 b1=texture2D(tB1,uv).rgb,b2=texture2D(tB2,uv).rgb; float gr=texture2D(tBruit,gl_FragCoord.xy/256.).g; vec3 halo=b1*.55+b2*.75; { float mx=max(fx.r,max(fx.g,fx.b)); fx.rgb*=mx>1.1?(1.1+1.5*(1.-exp(-(mx-1.1)*.42)))/mx:1.; } c=c*(1.-clamp(fx.a,0.,1.))+fx.rgb; { vec3 h=halo*(.82+.36*gr); float mh=max(h.r,max(h.g,h.b)); c+=h/(1.+mh*.55); }
   // --- étalonnage
   c*=uTeinte*uExpo; float l=lum(c); c=mix(vec3(l),c,uSat); c=mix(c,vec3(l*.75,l*.78,l*.9),uMort); if(uSang>0.) c=mix(c,vec3(l*1.25,l*.28,l*.3),uSang*.35);
-  c=c/(1.+max(vec3(0.),c-.75)*.62); // épaule douce
+  { float M=max(c.r,max(c.g,c.b)); if(M>.78){ float T=.78+.26*(1.-exp(-(M-.78)*1.15)); vec3 t=c*T/M; float bl=1.-exp(-max(0.,M-1.25)*.34); c=mix(t,vec3(T),bl*.72); } } // épaule douce : la couleur reste, seul le cœur blanchit
   // --- papier
   float pa=texture2D(tBruit,gl_FragCoord.xy/300.).r; c*=.965+.055*pa; c=mix(c,c*vec3(1.03,1.,.94),.6); c+=(gr-.5)*.035;
   // --- image de choc

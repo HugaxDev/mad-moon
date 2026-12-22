@@ -9,7 +9,7 @@ export class Commandes {
   }
   detruit() { for (const [t, n, f, p] of this.L) t.removeEventListener(n, f, p); if (document.pointerLockElement) document.exitPointerLock(); }
   lache() { this.touches = {}; this.clavier(); this.att = 0; this.mx = this.my = 0; this.doigts.clear(); this.J.manche?.(null); }
-  capture() { if (!TACTILE && document.pointerLockElement !== this.z) { const p = this.z.requestPointerLock?.({ unadjustedMovement: false }); p?.catch?.(() => { }); } }
+  capture() { if (!TACTILE && document.pointerLockElement !== this.z) { const p = this.z.requestPointerLock?.({ unadjustedMovement: false }); p?.catch?.(() => { this.J.verrou?.(true); }); if (!this.z.requestPointerLock) this.J.verrou?.(true); } }
   bas(e) {
     if (!this.actif) return; if (e.pointerType === 'mouse') { if (!this.verrou && this.J.souris) { this.capture(); this.J.souris(e); } if (e.button === 0) this.att = 1; else if (e.button === 2) { this.J.bouton('A', 'bas', 0, 0); this.drt = 1; } return; }
     e.preventDefault(); const [x, y, W] = this.J.pt(e), b = this.J.touche(x, y), d = { x0: x, y0: y, x, y, t: performance.now() }; this.doigts.set(e.pointerId, d); if (b) { d.b = b; if (b === 'att') this.att = 1; else this.J.bouton(b, 'bas', 0, 0); } else if (x < W * .45 && ![...this.doigts.values()].some(q => q !== d && q.man)) { d.man = 1; this.J.manche([x, y], 0, 0); } else d.cam = 1;

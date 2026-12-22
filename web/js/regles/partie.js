@@ -4,7 +4,7 @@ import { MAISONS, OBJETS, COEUR, DEPART, BASSIN, BONBONS, L, H, RUE, tourelles, 
 import { pense } from './robots.js';
 
 export const DT = .05;
-export const ACTES = [0, 300, 660], ECLIPSE = 1110;
+export const ACTES = [0, 320, 740], ECLIPSE = 1140;
 export const XP = n => 140 + 78 * (n - 1); // de n à n+1
 export const NIVMAX = 12, NIV_ULT = 4, NIV_MAGIE = 5, NIV_POUVOIR = [3, 7, 9, 11];
 const hyp = Math.hypot, CC = { stun: 1, gel: 1, air: 1, root: 1 };
@@ -22,8 +22,8 @@ export class Partie {
     this.maisons = MAISONS.map(m => ({ ...m, pvm: m.pv, feu: 0, mort: 0 })); this.objets = OBJETS.map((o, i) => ({ ...o, i, mort: 0 }));
     this.bonbons = BONBONS.map((b, i) => ({ ...b, i, t: 40 }));
     this.obst = { maisons: MAISONS.map(() => true), ronds: this.ronds }; this.grille = new Grille(); 
-    this.coeurs = COEUR.map((c, e) => this.cree('c', e, c.x, c.z, { r: 2.4, pv: 3000, res: .1 }));
-    this.tours = tourelles().map(t => this.cree('t', t.e, t.x, t.z, { r: 1.35, pv: [2150, 2300, 2400][t.rang], rue: t.rue, rang: t.rang, res: .12, tir: 0, chauffe: 0 }));
+    this.coeurs = COEUR.map((c, e) => this.cree('c', e, c.x, c.z, { r: 2.4, pv: 3500, res: .1 }));
+    this.tours = tourelles().map(t => this.cree('t', t.e, t.x, t.z, { r: 1.35, pv: [2350, 2550, 2700][t.rang], rue: t.rue, rang: t.rang, res: .12, tir: 0, chauffe: 0 }));
     for (const s of [...this.coeurs, ...this.tours]) this.ronds.push({ x: s.x, z: s.z, r: s.r, fixe: true, u: s.id });
     this.zones.push({ id: this.nid++, el: 'eau', x: 0, z: 0, r: BASSIN.r, f: 1e9, perm: true, eq: 2 });
     this.heros = [];

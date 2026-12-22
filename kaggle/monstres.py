@@ -45,6 +45,7 @@ try:
             for essai in range(2):
                 try: im=pipe(prompt=POSE+p+STYLE,height=h,width=w,num_inference_steps=9,guidance_scale=0.0,generator=torch.Generator('cuda:0').manual_seed(s)).images[0]; im.save(f'img/{n}_{s}.png'); print(n,s,f'{time.time()-t:.0f}s',flush=True); break
                 except torch.OutOfMemoryError as e: print('mémoire',n,str(e)[:120],flush=True); gc.collect(); torch.cuda.empty_cache(); w,h=640,960
+    import urllib.request; I={}; exec(urllib.request.urlopen('https://raw.githubusercontent.com/HugaxDev/mad-moon/main/kaggle/icones.py').read().decode(),I); I['dessine'](pipe,torch,os,time,2400,T0); sh('cd ico && zip -q ../ico.zip *.webp; rm -rf ../ico')
     del pipe
 except Exception: traceback.print_exc()
 gc.collect(); torch.cuda.empty_cache()

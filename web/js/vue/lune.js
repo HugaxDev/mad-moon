@@ -16,7 +16,7 @@ export class Lune {
   maj(dt, cam, acte, vise, camp, folie) {
     this.t += dt; const t = this.t, g = this.g, s = camp ? -1 : 1; if (this.fin && t > this.fin) { this.fin = 0; this.but = acte === 2 ? HUM.folle : HUM.neutre; this.ouvB = acte === 2 ? 1.15 : 1; }
     // place dans le ciel, au-dessus du camp adverse ; elle descend d'acte en acte
-    const P = [[172, 25, -34, 17], [160, 28, -20, 23], [128, 27, -10, 31]][acte], k = 1 - Math.exp(-dt * .35); if (!this.fige) this.pos.lerp(new THREE.Vector3(P[0] * s, P[1] + Math.sin(t * .5) * 1.2, P[2] * s), k); if (!this.fige) this.ech += (P[3] - this.ech) * k; this.vise.lerp(vise, 1 - Math.exp(-dt * 3));
+    const P = [[190, 66, -40, 19], [172, 62, -24, 26], [146, 58, -12, 34]][acte], k = 1 - Math.exp(-dt * .35); if (!this.fige) this.pos.lerp(new THREE.Vector3(P[0] * s, P[1] + Math.sin(t * .5) * 1.2, P[2] * s), k); if (!this.fige) this.ech += (P[3] - this.ech) * k; this.vise.lerp(vise, 1 - Math.exp(-dt * 3));
     let px = this.pos.x, py = this.pos.y, pz = this.pos.z, e = this.ech, mord = 0; const a = this.att; let bas = 0; const M4 = new THREE.Matrix4(), HA = new THREE.Vector3(0, 1, 0), qn = new THREE.Quaternion();
     if (a) { // elle fond sur la cible, gueule ouverte, et la bouche se referme sur le cercle
       a.t += dt; const u = a.t / a.d, r = a.r * 1.25; let haut = 0; if (u < 1) { bas = Math.min(1, Math.pow(Math.max(0, (u - .1) / .72), 1.3)); mord = Math.min(1, u * 2); haut = 15 * (1 - Math.pow(Math.max(0, (u - .3) / .7), 3)); } else { const w = a.t - a.d; mord = w < .2 ? 1 - w / .1 : 0; bas = w < .75 ? 1 : 1 - Math.min(1, (w - .75) / 1.5); haut = Math.max(0, w - .45) * 7; if (w > 2.25) this.att = null; }

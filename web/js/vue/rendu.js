@@ -9,12 +9,12 @@ export const FX = { tProf: { value: null }, uPV: { value: new THREE.Vector2(.1, 
 export const PROF = /*glsl*/`uniform sampler2D tProf; uniform vec2 uPV,uRes; float lin(float z){ return uPV.x*uPV.y/(uPV.y-z*(uPV.y-uPV.x)); } float devant(float z,float doux){ float d=lin(texture2D(tProf,gl_FragCoord.xy/uRes).x); return clamp((d-z)/doux,0.,1.); }`;
 
 export const G = { // réglages d'impression, animés par la partie
-  tProf: { value: null }, tScene: { value: null }, tFx: { value: null }, tB1: { value: null }, tB2: { value: null }, tBruit: U.tBruit, uT: U.uT, uPV: FX.uPV, uPix: { value: new THREE.Vector2() }, uInv: { value: new THREE.Matrix4() }, uCam: U.uCam,
+  tProf: { value: null }, tScene: { value: null }, tVue: { value: null }, uVueK: { value: 1 }, tFx: { value: null }, tB1: { value: null }, tB2: { value: null }, tBruit: U.tBruit, uT: U.uT, uPV: FX.uPV, uPix: { value: new THREE.Vector2() }, uInv: { value: new THREE.Matrix4() }, uCam: U.uCam,
   uEncre: { value: new THREE.Color('#1a1330') }, uTrait: { value: 1.15 }, uBrume: { value: new THREE.Color('#6d4a78') }, uBrume2: { value: new THREE.Color('#e08a5a') }, uDist: { value: 95 }, uTeinte: { value: new THREE.Color(1, 1, 1) }, uSat: { value: 1.08 }, uExpo: { value: 1 }, uChoc: { value: 0 }, uChocC: { value: new THREE.Color('#ff2a1a') }, uVig: { value: .32 }, uAberr: { value: 0 }, uRadial: { value: 0 }, uCentre: { value: new THREE.Vector2(.5, .5) },
   uDom: { value: Array.from({ length: ND }, () => new THREE.Vector4(0, 0, .01, 0)) }, uDomT: { value: new Float32Array(ND) }, uLent: { value: new THREE.Vector4(0, 0, 0, 0) }, uMort: { value: 0 }, uDanger: { value: 0 }, uFade: { value: 1 }, uSang: { value: 0 }, uOnde: { value: [new THREE.Vector4(), new THREE.Vector4()] }, uLignes: { value: new THREE.Vector4() }, uGens: { value: Array.from({ length: 7 }, () => new THREE.Vector4(0, -99, 0, 0)) },
 };
 const IMPRESSION = /*glsl*/`
-varying vec2 v; uniform sampler2D tScene,tProf,tFx,tB1,tB2,tBruit; uniform float uT,uTrait,uDist,uSat,uExpo,uChoc,uVig,uAberr,uRadial,uMort,uDanger,uFade,uSang; uniform vec2 uPV,uPix,uCentre; uniform mat4 uInv; uniform vec3 uCam,uEncre,uBrume,uBrume2,uTeinte,uChocC; uniform vec4 uDom[${ND}]; uniform float uDomT[${ND}]; uniform vec4 uLent,uOnde[2],uLignes,uGens[7];
+varying vec2 v; uniform sampler2D tScene,tProf,tVue,tFx,tB1,tB2,tBruit; uniform float uVueK,uT,uTrait,uDist,uSat,uExpo,uChoc,uVig,uAberr,uRadial,uMort,uDanger,uFade,uSang; uniform vec2 uPV,uPix,uCentre; uniform mat4 uInv; uniform vec3 uCam,uEncre,uBrume,uBrume2,uTeinte,uChocC; uniform vec4 uDom[${ND}]; uniform float uDomT[${ND}]; uniform vec4 uLent,uOnde[2],uLignes,uGens[7];
 float lin(float z){ return uPV.x*uPV.y/(uPV.y-z*(uPV.y-uPV.x)); }
 float lum(vec3 c){ return dot(c,vec3(.3,.59,.11)); }
 void main(){
@@ -34,6 +34,8 @@ void main(){
   vec4 w=uInv*vec4(uv*2.-1.,z0*2.-1.,1.); vec3 P=w.xyz/w.w; vec3 dir=normalize(P-uCam);
   // --- brume d'air
   float f=1.-exp(-pow(d0/uDist,1.6)); vec3 br=mix(uBrume2,uBrume,smoothstep(-.02,.16,dir.y)); if(d0<uPV.y*.9) c=mix(c,br,lune?min(f,.12):f*.92);
+  // --- brouillard : ce que personne n'éclaire pâlit et bleuit
+  if(d0<uPV.y*.9&&!lune&&abs(P.x)<92.&&P.z>-34.2&&P.z<43.4&&P.y<20.){ vec2 q=(P.xz+vec2(92.,36.))/vec2(184.,80.); vec2 V=texture2D(tVue,q).rg; float vu=P.y<5.5&&P.z>22.?V.r:V.g; if(P.y>5.5&&P.z>30.) vu=max(vu,.6); float k=(1.-smoothstep(.1,.6,vu+(texture2D(tBruit,P.xz*.08+uT*.01).a-.5)*.25))*uVueK*smoothstep(4.,9.,d0); float lg=lum(c); c=mix(c,mix(vec3(lg),c,.35)*vec3(.38,.44,.66)+vec3(.015,.02,.05),k*.8); }
   // --- territoires : l'intérieur est réimprimé dans une autre encre
   float couv=0.; for(int i=0;i<${ND};i++){ vec4 D=uDom[i]; if(D.w<=0.) continue; vec2 q=P.xz-D.xy; float r=length(q); float R=D.z*D.w; bool ciel=d0>uPV.y*.5; float dedansCam=step(length(uCam.xz-D.xy),R+2.5); float m=ciel?dedansCam:smoothstep(R,R-.25,r); if(m<=0.) continue; if(!ciel) for(int j=0;j<7;j++){ vec4 H=uGens[j]; vec3 h=P-H.xyz; if(h.y>.1&&h.y<2.5*H.w&&dot(h.xz,h.xz)<.62*H.w*H.w) m*=.22; } { float m0=m; m*=1.-.62*couv; couv=max(couv,m0); } float l=lum(c); vec3 k=c; float ty=uDomT[i]; float g=texture2D(tBruit,gl_FragCoord.xy/256.).g;
     if(ty<.5){ k=mix(vec3(.05,.03,.16),vec3(1.,.72,.45),smoothstep(.05,.9,l))*1.1; } // feu : nuit de fête
@@ -86,10 +88,10 @@ export class Rendu {
   }
   passe(mat, cible) { quad.material = mat; this.r.setRenderTarget(cible); this.r.render(sceneQ, camQ); }
   flou(a, b) { this.mF.uniforms.t.value = a.texture; this.mF.uniforms.d.value.set(1 / a.width, 0); this.passe(this.mF, b); this.mF.uniforms.t.value = b.texture; this.mF.uniforms.d.value.set(0, 1 / a.height); this.passe(this.mF, a); }
-  rendre(cx, cz) {
+  rendre(cx, cz, cy = 0) {
     const r = this.r, c = this.cam; r.info.reset(); this.n++; c.updateMatrixWorld(); U.uCam.value.setFromMatrixPosition(c.matrixWorld); G.uInv.value.multiplyMatrices(c.matrixWorld, c.projectionMatrixInverse);
     // l'ombre suit la vue, calée sur ses propres pixels
-    const L = this.lampe, S = U.uSol.value, pas = this.po * 2 / L.shadow.mapSize.x * 4; const tx = Math.round(cx / pas) * pas, tz = Math.round(cz / pas) * pas; L.target.position.set(tx, 0, tz); L.position.set(tx + S.x * 60, S.y * 60, tz + S.z * 60); r.shadowMap.autoUpdate = false; if (this.qualite > 0 || this.n % 2) r.shadowMap.needsUpdate = true;
+    const L = this.lampe, S = U.uSol.value, pas = this.po * 2 / L.shadow.mapSize.x * 4; const tx = Math.round(cx / pas) * pas, tz = Math.round(cz / pas) * pas; L.target.position.set(tx, cy, tz); L.position.set(tx + S.x * 60, cy + S.y * 60, tz + S.z * 60); r.shadowMap.autoUpdate = false; if (this.qualite > 0 || this.n % 2) r.shadowMap.needsUpdate = true;
     r.setRenderTarget(this.rs); r.setClearColor(this.fondC || 0x000000, this.fondC === undefined ? 0 : .9); r.clear(); r.render(this.scene, c);
     r.setRenderTarget(this.rf); r.setClearColor(0, 0); r.clear(true, false, false); r.render(this.fx, c);
     this.passe(this.mB, this.a1); this.flou(this.a1, this.a2); this.mF.uniforms.t.value = this.a1.texture; this.mF.uniforms.d.value.set(1 / this.a1.width, 0); this.passe(this.mF, this.b1); this.flou(this.b1, this.b2); this.flou(this.b1, this.b2);

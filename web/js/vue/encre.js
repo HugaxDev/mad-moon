@@ -123,7 +123,7 @@ ${LUMIERE}
 float bayer(vec2 p){ p=floor(mod(p,4.)); float a=mod(p.x*2.+p.y*3.+floor(p.y*.5)*1.,4.); return fract(sin(dot(p,vec2(12.989,78.233)))*43758.5453); }
 void main(){
   #ifdef COUPE
-  if(uCoupeK>0.){ vec2 q=abs(vP.xz-uCoupe.xy)-uCoupe.zw-1.9; if(max(q.x,q.y)<0.){ vec2 dc=normalize(uCam.xz-uHero.xz); float av=dot(vP.xz-uHero.xz,dc); float lim=mix(13.,mix(2.7,.6,smoothstep(.7,1.5,av)),uCoupeK*uCoupeK*(3.-2.*uCoupeK)); if(vP.y>lim) discard;
+  if(uCoupeK>0.){ vec2 q=abs(vP.xz-uCoupe.xy)-uCoupe.zw-1.9; if(max(q.x,q.y)<0.){ vec2 dc=normalize(uCam.xz-uHero.xz); float av=dot(vP.xz-uHero.xz,dc); float lim=7.+mix(13.,mix(2.7,.6,smoothstep(.7,1.5,av)),uCoupeK*uCoupeK*(3.-2.*uCoupeK)); if(vP.y>lim) discard;
   #ifdef INST
   if(!gl_FrontFacing){ gl_FragColor=vec4(.2,.1,.22,.5); return; }
   #endif

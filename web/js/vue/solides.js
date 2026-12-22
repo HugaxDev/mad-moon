@@ -1,15 +1,15 @@
 // Objets solides des sorts, dessinés dans la scène (ombres et trait d'encre) : cristaux, rochers, fusées, vague…
 import * as THREE from '../../vendor/three.module.min.js';
-import { encre } from './encre.js';
+import { encre } from './encre.js'; import { Z } from './effets.js';
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _e = new THREE.Euler(), rnd = Math.random;
 const h2 = n => { const x = Math.sin(n * 127.1) * 43758.5; return x - Math.floor(x); };
 const hex = c => { const n = parseInt(c.slice(1), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
 // assemble des formes : [géométrie, couleur|f(x,y,z), alpha, transformation]
-function geo(parts) {
+export function geo(parts) {
   const P = [], N = [], K = []; for (const [g0, c, a = .5, t = {}] of parts) { let g = g0.index ? g0.toNonIndexed() : g0.clone(); if (t.f) { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const q = t.f(p.getX(i), p.getY(i), p.getZ(i)); p.setXYZ(i, ...q); } g.computeVertexNormals(); } if (t.plat) { g.deleteAttribute('normal'); g.computeVertexNormals(); } g.applyMatrix4(_m.compose(_p.set(t.x || 0, t.y || 0, t.z || 0), _q.setFromEuler(_e.set(t.rx || 0, t.ry || 0, t.rz || 0)), _s.set(t.sx ?? t.s ?? 1, t.sy ?? t.s ?? 1, t.sz ?? t.s ?? 1))); const p = g.attributes.position, n = g.attributes.normal; for (let i = 0; i < p.count; i++) { P.push(p.getX(i), p.getY(i), p.getZ(i)); N.push(n.getX(i), n.getY(i), n.getZ(i)); const k = typeof c === 'function' ? c(p.getX(i), p.getY(i), p.getZ(i), Math.floor(i / 3)) : hex(c); K.push(k[0], k[1], k[2], k[3] ?? a); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(K, 4)); return g;
 }
-const Cyl = (a, b, h, n = 8, o = false) => new THREE.CylinderGeometry(a, b, h, n, 1, o), Boule = (r, n = 10) => new THREE.SphereGeometry(r, n, Math.ceil(n * .7)), Boite = (x, y, z) => new THREE.BoxGeometry(x, y, z), Cone = (r, h, n = 6) => new THREE.ConeGeometry(r, h, n), Tore = (r, t, n = 16, m = 6) => new THREE.TorusGeometry(r, t, m, n);
+export const Cyl = (a, b, h, n = 8, o = false) => new THREE.CylinderGeometry(a, b, h, n, 1, o), Boule = (r, n = 10) => new THREE.SphereGeometry(r, n, Math.ceil(n * .7)), Boite = (x, y, z) => new THREE.BoxGeometry(x, y, z), Cone = (r, h, n = 6) => new THREE.ConeGeometry(r, h, n), Tore = (r, t, n = 16, m = 6) => new THREE.TorusGeometry(r, t, m, n);
 const cabosse = (r, k, g) => (x, y, z) => { const n = 1 + (h2(Math.round(x * 9) * 1.3 + Math.round(y * 9) * 7.7 + Math.round(z * 9) * 3.1 + g) - .5) * k; return [x * n * r, y * n * r, z * n * r]; };
 const ico = (n = 1) => new THREE.IcosahedronGeometry(1, n);
 export function formes() {
@@ -44,11 +44,12 @@ export function formes() {
 const CAP = { pave: 90, plaque: 40, poing: 4, dame: 2, cymbale: 6, pic: 90, roc: 70, pilier: 8, shuri: 14, meteore: 6, fusee: 20, chapeau: 4, berl: 12, etoile: 12, gomme: 40, carte: 30, vague: 6, eclat: 60 };
 export class Solides {
   constructor(scene) {
-    this.geos = formes(); this.L = {}; for (const t in CAP) { const m = encre({ rim: .5, occulte: true, double: t === 'vague' || t === 'carte' || t === 'plaque' || t === 'cymbale' }), im = new THREE.InstancedMesh(this.geos[t], m, CAP[t]); im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.castShadow = im.receiveShadow = true; im.frustumCulled = false; im.count = 0; im.visible = false; scene.add(im); this.L[t] = { im, l: [], n: CAP[t] }; }
+    this.scene = scene; this.geos = formes(); this.L = {}; for (const t in CAP) { const m = encre({ rim: .5, occulte: true, double: t === 'vague' || t === 'carte' || t === 'plaque' || t === 'cymbale' }), im = new THREE.InstancedMesh(this.geos[t], m, CAP[t]); im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.castShadow = im.receiveShadow = true; im.frustumCulled = false; im.count = 0; im.visible = false; scene.add(im); this.L[t] = { im, l: [], n: CAP[t] }; }
   }
+  ajoute(t, geo, n, o = {}) { const im = new THREE.InstancedMesh(geo, encre({ rim: .35, occulte: true, ...o }), n); im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.castShadow = im.receiveShadow = true; im.frustumCulled = false; im.count = 0; im.visible = false; this.scene.add(im); this.L[t] = { im, l: [], n }; }
   // o : x,y,z, rx,ry,rz, sx,sy,sz, d durée, f(o,k,dt), reste
-  met(t, o) { const L = this.L[t]; if (L.l.length >= L.n) L.l.shift(); o.t = -(o.retard || 0); o.d ??= 1; o.y ??= 0; o.sx ??= 1; o.sy ??= o.sx; o.sz ??= o.sx; L.l.push(o); return o; }
+  met(t, o) { const L = this.L[t]; if (L.l.length >= L.n) L.l.shift(); o.y0 ??= Z.y; o.t = -(o.retard || 0); o.d ??= 1; o.y ??= 0; o.sx ??= 1; o.sy ??= o.sx; o.sz ??= o.sx; L.l.push(o); return o; }
   maj(dt) {
-    for (const t in this.L) { const L = this.L[t], M = L.im.instanceMatrix.array; let n = 0, i = 0; for (const o of L.l) { o.t += dt; if (o.t >= 0) { const k = Math.min(1, o.t / o.d); if (o.fin || (k >= 1 && !o.reste) || (o.f && o.f(o, k, dt) === false)) { o.mort = 1; continue; } _q.setFromEuler(_e.set(o.rx || 0, o.ry || 0, o.rz || 0, 'YXZ')); if (o.q) _q.copy(o.q); _m.compose(_p.set(o.x, o.y, o.z), _q, _s.set(o.sx, o.sy, o.sz)).toArray(M, i * 16); i++; } L.l[n++] = o; } L.l.length = n; L.im.count = i; L.im.visible = i > 0; if (i) L.im.instanceMatrix.needsUpdate = true; }
+    for (const t in this.L) { const L = this.L[t], M = L.im.instanceMatrix.array; let n = 0, i = 0; for (const o of L.l) { o.t += dt; if (o.t >= 0) { const k = Math.min(1, o.t / o.d); if (o.fin || (k >= 1 && !o.reste) || (o.f && o.f(o, k, dt) === false)) { o.mort = 1; continue; } _q.setFromEuler(_e.set(o.rx || 0, o.ry || 0, o.rz || 0, 'YXZ')); if (o.q) _q.copy(o.q); _m.compose(_p.set(o.x, o.y + o.y0, o.z), _q, _s.set(o.sx, o.sy, o.sz)).toArray(M, i * 16); i++; } L.l[n++] = o; } L.l.length = n; L.im.count = i; L.im.visible = i > 0; if (i) L.im.instanceMatrix.needsUpdate = true; }
   }
 }

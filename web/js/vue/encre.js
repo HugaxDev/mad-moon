@@ -1,0 +1,135 @@
+// Matières « affiche de 1900 » : trois tons, ombres colorées, hachures, lampes. L'alpha de sortie porte un numéro de pièce, lu par la passe d'impression pour tracer l'encre.
+import * as THREE from '../../vendor/three.module.min.js';
+
+export const NL = 8; // lampes dynamiques
+export const U = { // uniforms partagés par toutes les matières
+  tBruit: { value: null }, uT: { value: 0 }, uLum: { value: new THREE.Color(1.02, .98, .9) }, uOmb: { value: new THREE.Color(.34, .36, .62) }, uAmbH: { value: new THREE.Color(.16, .2, .34) }, uAmbB: { value: new THREE.Color(.2, .11, .12) },
+  uSol: { value: new THREE.Vector3(.4, .8, .45).normalize() }, uRim: { value: new THREE.Color(.55, .7, 1) }, uCam: { value: new THREE.Vector3() }, uHero: { value: new THREE.Vector3(0, -99, 0) },
+  uLampe: { value: Array.from({ length: NL }, () => new THREE.Vector4(0, -99, 0, .1)) }, uLampeC: { value: Array.from({ length: NL }, () => new THREE.Color(0, 0, 0)) }, uHach: { value: .5 },
+};
+
+export const LUMIERE = /*glsl*/`
+uniform sampler2D tBruit; uniform float uT; uniform vec3 uLum,uOmb,uAmbH,uAmbB,uSol,uRim,uCam,uHero; uniform vec4 uLampe[${NL}]; uniform vec3 uLampeC[${NL}]; uniform float uHach;
+float hachures(vec3 p, vec3 n){ vec3 a=abs(n); vec2 q=a.y>a.x&&a.y>a.z?p.xz:(a.x>a.z?p.zy:p.xy); float d=length(p-uCam); float e=log2(max(d,2.)*.16); float f=exp2(floor(e)); float k=fract(e);
+  float w=texture2D(tBruit,q*.21).a*.9; float s1=abs(fract((q.x+q.y)*2.6/f+w*.35)-.5)*2., s2=abs(fract((q.x+q.y)*1.3/f+w*.35)-.5)*2.; return mix(smoothstep(.25,.7,s1),smoothstep(.25,.7,s2),k); }
+vec3 peindre(vec3 alb, vec3 N, vec3 P, float om, float ao, float rim){
+  vec3 V=normalize(uCam-P); float gr=texture2D(tBruit,P.xz*.37+P.y*.29).b-.5; float nl=dot(N,uSol);
+  float l=smoothstep(-.02,.1,nl+gr*.22)*om; float l2=smoothstep(.45,.62,nl+gr*.2)*om;
+  vec3 c=alb*mix(uOmb,uLum,l*.82+l2*.18); c+=alb*mix(uAmbB,uAmbH,N.y*.5+.5);
+  float h=hachures(P,N); c*=1.-(1.-l)*(1.-h)*.26*uHach;
+  vec3 L=vec3(0.); for(int i=0;i<${NL};i++){ vec3 d=uLampe[i].xyz-P; float r=length(d); float a=clamp(1.-r/uLampe[i].w,0.,1.); if(a<=0.) continue; a*=a; float w=.3+.7*smoothstep(-.1,.35,dot(N,d/max(r,.01))); L+=uLampeC[i]*a*w; }
+  c+=(alb*.85+.12)*L; c*=mix(.52,1.,ao);
+  float f=pow(1.-max(dot(N,V),0.),3.)*smoothstep(-.3,.6,N.y+.3); c+=uRim*f*rim*(.35+.65*om); return c; }
+`;
+const SOMMET = /*glsl*/`
+#include <common>
+#include <skinning_pars_vertex>
+#include <shadowmap_pars_vertex>
+varying vec3 vP; varying vec3 vN; varying vec4 vC; varying vec2 vU;
+#ifdef INST
+attribute vec4 aInst; varying vec4 vI;
+#endif
+#ifdef SBIRE
+attribute vec4 aVie; uniform float uT; varying vec4 vVie;
+#endif
+uniform float uEpais;
+#ifdef VENT
+uniform float uT;
+#endif
+void main(){
+  vU=uv;
+  #ifdef USE_COLOR_ALPHA
+  vC=color;
+  #elif defined(USE_COLOR)
+  vC=vec4(color,.5);
+  #else
+  vC=vec4(1.,1.,1.,.5);
+  #endif
+  #include <beginnormal_vertex>
+  #include <begin_vertex>
+  #ifdef SBIRE
+  { // uv.x = membre (0 corps,1 jambe g,2 jambe d,3 bras g,4 bras d,5 tête), uv.y = hauteur du pivot. aVie : x phase, y marche, z attaque, w couleur d'équipe
+    vVie=aVie; float m=floor(uv.x+.5), ph=aVie.x, a=0.; float mar=aVie.y;
+    if(m==1.) a=sin(ph)*.75*mar; if(m==2.) a=-sin(ph)*.75*mar; if(m==3.) a=-sin(ph)*.5*mar; if(m==4.) a=mix(sin(ph)*.5*mar,-1.9+sin(aVie.z*3.14159)*2.3,step(.001,aVie.z));
+    if(m>0.&&m<5.){ float y=transformed.y-uv.y; float c=cos(a),s=sin(a); transformed.yz=vec2(uv.y+y*c-transformed.z*s, y*s+transformed.z*c); objectNormal.yz=vec2(objectNormal.y*c-objectNormal.z*s,objectNormal.y*s+objectNormal.z*c); }
+    float r=sin(ph)*.13*mar; transformed.xy=vec2(transformed.x*cos(r)-transformed.y*sin(r),transformed.x*sin(r)+transformed.y*cos(r)); transformed.y+=abs(cos(ph))*.07*mar; if(m==5.) transformed.x+=sin(ph*.5+1.)*.03;
+  }
+  #endif
+  #ifdef VENT
+  { float k=smoothstep(1.,5.,position.y); vec4 w0=modelMatrix*vec4(position,1.); transformed.x+=sin(uT*1.3+w0.x*.4+position.y*.6)*.07*k; transformed.z+=cos(uT*1.1+w0.z*.4)*.05*k; }
+  #endif
+  #include <morphnormal_vertex>
+  #include <morphtarget_vertex>
+  #include <skinbase_vertex>
+  #include <skinnormal_vertex>
+  #include <defaultnormal_vertex>
+  #include <skinning_vertex>
+  #include <project_vertex>
+  #include <worldpos_vertex>
+  #include <shadowmap_vertex>
+  vec4 wp=vec4(transformed,1.);
+  mat3 mn=mat3(modelMatrix);
+  #ifdef USE_INSTANCING
+  wp=instanceMatrix*wp; mn=mn*mat3(instanceMatrix);
+  #endif
+  #ifdef INST
+  vI=aInst;
+  #endif
+  vP=(modelMatrix*wp).xyz; vN=normalize(mn*objectNormal);
+}`;
+const FRAGMENT = /*glsl*/`
+#include <common>
+#include <packing>
+#include <lights_pars_begin>
+#include <shadowmap_pars_fragment>
+#include <shadowmask_pars_fragment>
+varying vec3 vP; varying vec3 vN; varying vec4 vC; varying vec2 vU;
+uniform vec3 uTeinte; uniform float uId, uRimF, uGlow; uniform vec4 uEtat; // uEtat : flash, gel, brûle, dissout
+#ifdef CARTE
+uniform sampler2D tCarte;
+#endif
+#ifdef INST
+varying vec4 vI; // brûlure, dégâts, ton, équipe
+#endif
+#ifdef SBIRE
+varying vec4 vVie;
+#endif
+${LUMIERE}
+float bayer(vec2 p){ p=floor(mod(p,4.)); float a=mod(p.x*2.+p.y*3.+floor(p.y*.5)*1.,4.); return fract(sin(dot(p,vec2(12.989,78.233)))*43758.5453); }
+void main(){
+  vec3 N=normalize(vN); if(!gl_FrontFacing) N=-N; vec4 k=vC;
+  #ifdef CARTE
+  vec4 tx=texture2D(tCarte,vU); k.rgb*=tx.rgb;
+  #endif
+  vec3 alb=k.rgb*uTeinte; float id=k.a;
+  #ifdef INST
+  if(id>.05&&id<.15) alb*=mix(vec3(1.),mix(mix(vec3(1.12,.95,.8),vec3(.98,.98,1.02),step(.33,vI.z)),vec3(1.1,.82,.74),step(.66,vI.z)),.8);
+  float br=vI.x, gb=texture2D(tBruit,vP.xy*.13+vP.z*.11).a; float ch=smoothstep(gb*.8,gb*.8+.18,br); alb=mix(alb,vec3(.07,.05,.06),ch*.92); float brz=smoothstep(.0,.09,br-gb*.8+.03)*smoothstep(.16,.06,br-gb*.8+.03);
+  #endif
+  #ifdef OCCULTE
+  { vec3 a=uCam,b=uHero+vec3(0.,1.1,0.); vec3 ab=b-a; float t=clamp(dot(vP-a,ab)/dot(ab,ab),0.,1.); float d=length(vP-a-ab*t); float R=1.1+1.6*t; if(t<.94&&d<R&&bayer(gl_FragCoord.xy)>smoothstep(R*.45,R,d)) discard; if(length(vP-uCam)<1.6&&bayer(gl_FragCoord.xy)<.8) discard; }
+  #endif
+  if(uEtat.w>0.&&texture2D(tBruit,vP.xy*.6+vP.z*.3).a<uEtat.w) discard;
+  float om=getShadowMask();
+  vec3 c=peindre(alb,N,vP,om,1.,uRimF);
+  #ifdef SBIRE
+  vec3 eq=vVie.w<.5?vec3(.86,.2,.13):vec3(.13,.36,.8); if(id>.3&&id<.4) c=peindre(eq,N,vP,om,1.,uRimF); c=mix(c,vec3(1.,.95,.85),step(.5,fract(vVie.w))*0.);
+  #endif
+  if(id>.985){ c=k.rgb*uTeinte*uGlow; }
+  #ifdef INST
+  c=mix(c,vec3(2.2,.7,.12),brz*(.6+.4*sin(uT*7.+vP.y*4.))); if(id>.985){ c*=1.-ch; if(vI.y>.5) c*=.12; }
+  #endif
+  // états : gel (bleu glacé), brûlure (braises), flash (coup reçu)
+  if(uEtat.y>0.){ float g=dot(c,vec3(.3,.5,.2)); vec3 gl=mix(vec3(.16,.42,.62),vec3(.86,.98,1.),smoothstep(.1,.75,g+N.y*.25)); c=mix(c,gl,uEtat.y*.9); }
+  if(uEtat.z>0.){ float e=texture2D(tBruit,vP.xy*.4-vec2(0.,uT*.5)).a; c=mix(c,vec3(1.8,.55,.1),uEtat.z*smoothstep(.5,.8,e)*.8); }
+  c=mix(c,vec3(1.5,1.45,1.3),uEtat.x);
+  gl_FragColor=vec4(c,uId>0.?fract(uId+id*.37)*.97:id);
+}`;
+
+const cache = {};
+export function encre(o = {}) {
+  const def = {}; if (o.inst) def.INST = 1; if (o.sbire) def.SBIRE = 1; if (o.carte) def.CARTE = 1; if (o.occulte) def.OCCULTE = 1; if (o.vent) def.VENT = 1;
+  const m = new THREE.ShaderMaterial({ vertexShader: SOMMET, fragmentShader: FRAGMENT, defines: def, lights: true, vertexColors: o.vc !== false, side: o.double ? THREE.DoubleSide : THREE.FrontSide,
+    uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.lights), ...U, uTeinte: { value: new THREE.Color(o.teinte || '#ffffff') }, uId: { value: o.id || 0 }, uRimF: { value: o.rim ?? .25 }, uGlow: { value: o.glow ?? 1 }, uEtat: { value: new THREE.Vector4(0, 0, 0, 0) }, uEpais: { value: 0 }, tCarte: { value: o.carte || null } } });
+  m.blending = THREE.NoBlending; return m;
+}

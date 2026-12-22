@@ -1,5 +1,5 @@
 // Le compte du joueur, ou sa carrière d'invité gardée sur l'appareil. Le mot de passe est étiré ici et ne part jamais tel quel.
-import { neuve, joue, niveauDe, titreDe, costumesDe, resume } from '../regles/carriere.js';
+import { neuve, joue, niveauDe, titreDe, costumesDe, resume } from '../r3/carriere.js';
 const hote = () => window.MM_SERVEUR || location.origin, lis = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, met = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch { } }, hexa = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
 async function etire(pseudo, mdp) { const T = new TextEncoder(), k = await crypto.subtle.importKey('raw', T.encode(mdp.normalize('NFKC')), 'PBKDF2', false, ['deriveBits']); return hexa(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: T.encode('mad-moon|' + pseudo.normalize('NFKC').trim().toLowerCase()), iterations: 210000 }, k, 256)); }
 export class Compte {

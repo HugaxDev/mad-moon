@@ -1,5 +1,6 @@
 // Les robots. Chacun joue son rôle : tenir sa voie, fouiller, éclairer, se battre ensemble.
 import { VILLE, PONT, RUE, hyp, camp, FONTAINE, TOURS, ACCES, HORLOGE, VOIES, LANTERNES, CLOCHER, ATELIERS, ARENE } from './carte.js';
+export const NIVEAUX = ['Tranquille', 'Normal', 'Corsé'];
 import { OBJETS, CONSOS, EVEIL, etape, devis } from './objets.js';
 import { HEROS } from './heros.js';
 const av = eq => -camp(eq), cl = (v, a, b) => v < a ? a : v > b ? b : v;

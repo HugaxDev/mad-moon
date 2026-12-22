@@ -8,7 +8,7 @@ if (process.send) {
   for (let i = 0; i < n; i++) { const p = [...ORDRE]; for (let k = p.length - 1; k > 0; k--) { const j = Math.floor(al() * (k + 1));[p[k], p[j]] = [p[j], p[k]]; } const A = p.slice(0, 3), B = p.slice(3, 6);
     for (const eq of [[A, B], [B, A]]) { const S = new Partie({ graine: i * 7919 + g, equipes: eq.map(q => q.map(m => ({ mage: m, bot: niv }))) }), cb = {}; let rui = 0, boss = 0, mors = 0, t1 = 0; const niv5 = {}; while (!S.fini && S.t < 1500) { S.avance(); for (const e of S.evs) { if (e.e === 'combo') cb[e.n] = (cb[e.n] || 0) + 1; if (e.e === 'ruine') rui++; if (e.e === 'boss' && e.k === 'mort') boss++; if (e.e === 'morsure') mors++; if (e.e === 'tour' && !t1) t1 = S.t; if (e.e === 'niv' && !niv5[e.n]) niv5[e.n] = S.t; } S.evs.length = 0; }
       R.push({ t: S.t, eq: S.fini?.eq ?? -1, cb, rui, boss, mors, t1, niv5, tours: S.tours.filter(t => t.mort).length, sc: S.score, H: S.heros.map(h => ({ m: h.mage, e: h.eq, n: h.niv, ...h.st })) }); } }
-  process.send(R); process.exit();
+  process.send(R, () => process.exit());
 } else {
   const R = (await Promise.all([1, 2].map(k => new Promise(ok => fork(process.argv[1], [Math.ceil(n / 4), niv, g0 * 1000 + k * 77]).on('message', ok))))).flat();
   const W = {}; ORDRE.forEach(m => W[m] = { n: 0, v: 0, k: 0, d: 0, a: 0, deg: 0, soin: 0, ctrl: 0 }); const T = R.map(r => r.t / 60).sort((a, b) => a - b), moy = f => R.reduce((a, r) => a + f(r), 0) / R.length, q = p => T[Math.floor(T.length * p)].toFixed(1);

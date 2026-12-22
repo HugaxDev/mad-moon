@@ -13,7 +13,7 @@ const PF = `varying vec2 u; varying vec4 vc; varying vec4 vd; varying float vz; 
 void main(){ float k=vd.x, f=floor(vd.y+.5), r=length(u), a=0., fin=1.-smoothstep(.6,1.,k); vec3 c=vc.rgb; vec2 q=u;
  if(f<.5){ a=pow(max(0.,1.-r),1.6)*fin; c*=1.+a*1.2; }
  else if(f<1.5){ a=smoothstep(1.,.0,abs(u.x)*(1.6+abs(u.y)*2.))*smoothstep(1.,.5,abs(u.y))*fin; c*=1.5; }
- else if(f<2.5){ float n=texture2D(tBruit,u*.22+vd.z*3.+k*.15).a; float d=r+(n-.5)*.75+k*.35; a=smoothstep(.82,.72,d)*(1.-smoothstep(.55,1.,k)); float o=smoothstep(.62,.74,d); float h=smoothstep(-.4,.7,u.y+n*.6); c=mix(c*.62,c*1.08,step(.5,h)); c=mix(c,vec3(.1,.07,.14),o*.75); }
+ else if(f<2.5){ float n=texture2D(tBruit,u*.1+vd.z*3.+k*.05).a; float d=r+(n-.5)*.9+k*.3; a=smoothstep(.8,.7,d)*(1.-smoothstep(.35,1.,k))*.92; float o=smoothstep(.66,.73,d); float h=smoothstep(-.5,.6,u.y+(n-.5)*1.4+u.x*.3); c=mix(c*.72,c*1.05,step(.5,h)); c=mix(c,c*.3+vec3(.03,.0,.06),o*.6); }
  else if(f<3.5){ float n=texture2D(tBruit,vec2(u.x*.25+vd.z*5.,u.y*.2-k*.9)).a; float w=.62*(1.-smoothstep(-.3,1.,u.y))+.02; float d=abs(u.x+(n-.5)*.6*(u.y+1.))/max(w,.01); a=smoothstep(1.,.86,d)*smoothstep(-1.,-.6,u.y)*step(k,.96-n*.4*(u.y*.5+.5)); c=mix(vec3(1.6,1.25,.55),c*1.25,smoothstep(.25,.6,d+k*.5)); c=mix(c,c*vec3(.55,.2,.15),smoothstep(.75,.95,d)); }
  else if(f<4.5){ float d=pow(abs(u.x),.55)+pow(abs(u.y),.55); a=smoothstep(1.,.8,d)*fin; c*=1.6; }
  else if(f<5.5){ a=smoothstep(.12*(1.-k)+.02,.0,abs(r-.86))*fin; c*=1.4; }
@@ -23,7 +23,7 @@ void main(){ float k=vd.x, f=floor(vd.y+.5), r=length(u), a=0., fin=1.-smoothste
  else if(f<9.5){ float d=length(vec2(u.x*2.2,u.y)); a=smoothstep(.92,.8,d+u.y*.12)*fin; c*=mix(.8,1.2,step(0.,u.x)); }
  else if(f<10.5){ float n=texture2D(tBruit,u*.3+vd.z*7.).a; a=smoothstep(.75,.66,r+(n-.5)*.9)*fin; }
  else { a=(smoothstep(.2,.1,abs(u.x))*step(abs(u.y),.8)+smoothstep(.2,.1,abs(u.y))*step(abs(u.x),.8))*fin; a=min(a,1.); c*=1.3; }
- a*=devant(vz,f==2.?1.:.35); if(a<.004) discard; gl_FragColor=vec4(c*a,a*(1.-vc.a)); }`;
+ a*=devant(vz,f==2.?1.:.35)*smoothstep(.8,f==2.?2.5+vd.w*2.6:2.6,vz); if(a<.004) discard; gl_FragColor=vec4(c*a,a*(1.-vc.a)); }`;
 
 const COMMUN = `attribute vec4 iC,iP,iR; varying vec4 vC,vP,vR; varying vec2 vU; varying vec3 vW,vN; varying float vz;`;
 const LV = pre => `${COMMUN} uniform float uT; ${pre || ''} void main(){ vC=iC; vP=iP; vR=iR; vU=uv; vec3 p=position; vec3 n=normal; ${pre ? 'deforme(p,n);' : ''} vec4 w=modelMatrix*instanceMatrix*vec4(p,1.); vW=w.xyz; vN=normalize(mat3(instanceMatrix)*n); vec4 mv=viewMatrix*w; vz=-mv.z; gl_Position=projectionMatrix*mv; }`;
@@ -49,7 +49,7 @@ class Lot { // famille d'objets instanciés
 const DISQUE = `vec2 q=vU*2.-1.; float r=length(q), an=atan(q.y,q.x); float t=uT+vR.w;
  if(m<.5){ if(r>1.) discard; float b=smoothstep(.06,.03,abs(r-.965)); float re=smoothstep(k,k-.02,r)*.32; float h=smoothstep(.45,.5,abs(fract((q.x+q.y)*vP.z*1.1-t*.4)-.5))*.18; a*=max(b,max(re,.10+h)); c*=1.+b*.5; }
  else if(m<1.5){ if(r>1.) discard; float o=smoothstep(0.,.12,k)*smoothstep(1.,.82,k); float a1=an+t*.7, a2=an-t*1.1; float l=smoothstep(.022,.008,abs(r-.95))+smoothstep(.016,.006,abs(r-.88))+smoothstep(.018,.006,abs(r-.55))+smoothstep(.014,.005,abs(r-.5)); float n1=vP.z>0.?vP.z:6.; float et=abs(cos(a1*n1*.5)); l+=smoothstep(.03,.0,abs(r-mix(.55,.88,et)))*step(.5,r)*step(r,.9); float gl=step(.905,r)*step(r,.935)*step(.35,fract(an*9.549*2.+floor(t*2.)*.1)); l+=gl*.8; float pt=length(vec2(fract(a2*n1/6.2832)-.5,(r-.72)*6.)); l+=smoothstep(.12,.07,abs(pt-.22)); l+=smoothstep(.03,.0,abs(r-.32*(1.+.35*cos(a2*n1))))*step(r,.5); a*=clamp(l,0.,1.)*o; a+=vC.a*.12*(1.-r)*o; c*=1.35; }
- else if(m<2.5){ float w=.32*(1.-k)+.03; float n=br(vec2(an*.8,k*.3+vR.w))*.16; float d=abs(r-.86+n*.6); a*=smoothstep(w,.0,d)*(1.-k*k)*step(r,1.); c*=1.5; }
+ else if(m<2.5){ float w=.32*(1.-k)+.03; float n=br(vec2(an*.8,k*.3+vR.w))*.16; float d=abs(r-.86+n*.6); a*=smoothstep(w,.0,d)*(1.-k*k)*step(r,1.)*.8; c*=1.05; }
  else if(m<3.5){ a*=pow(max(0.,1.-r),1.5)*(1.-k*k); }
  else if(m<4.5){ if(r>1.) discard; float o=smoothstep(0.,.1,k)*smoothstep(1.,.9,k); float g=smoothstep(0.,.25,k); r/=g; if(r>1.) discard; float s=12.; float f=fract(an*s/6.2832+.5)-.5; float pe=smoothstep(.02,.0,abs(length(vec2(f*1.6,(r-.72)*2.4))-.33)); float pe2=smoothstep(.02,.0,abs(length(vec2((fract(an*s/6.2832)-.5)*1.5,(r-.42)*2.6))-.3)); float l=pe+pe2+smoothstep(.015,.0,abs(r-.97))+smoothstep(.012,.0,abs(r-.2))+smoothstep(.02,.0,abs(f)*r)*step(.2,r)*.5; vec3 v=.55+.45*cos(vec3(0.,2.1,4.2)+floor(an*s/6.2832+.5)*1.7+floor(r*4.)*2.1+t*.4); c=mix(c*v*1.25+.12,vec3(1.6,1.35,.7),clamp(l,0.,1.)); a*=(.52+.48*clamp(l,0.,1.))*o; }
  else if(m<5.5){ if(r>1.) discard; float n=br(q*.21+vR.w), n2=br(q*.5+vR.w*2.); float cr=smoothstep(.028,.0,abs(fract(n*4.)-.5)*(.4+r)) + smoothstep(.02,.0,abs(fract(an*1.9+n2*.7)-.5)*r)*step(.12,r); a*=clamp(cr,0.,1.)*smoothstep(1.,.35,r+n2*.4)*(1.-smoothstep(.6,1.,k)); }
@@ -70,7 +70,7 @@ const SPHERE = `vec3 V=normalize(uCam-vW), N=normalize(vN); float f=max(0.,dot(V
 const COLV = `void deforme(inout vec3 p, inout vec3 n){ float m=floor(iP.x+.5), k=iP.y, h=uv.y; if(m<.5){ float r=.25+.75*pow(h,1.3); p.xz*=r; float a=uT*3.+h*5.+iR.w; p.x+=sin(a)*.12*(.3+h); p.z+=cos(a*.8)*.12*(.3+h); } else if(m<1.5){ p.xz*=1.; } else if(m<2.5){ float a=atan(p.z,p.x); float r=1.+.035*sin(a*46.)+.02*sin(a*17.+uT*1.5); p.xz*=r; } else if(m<3.5){ p.xz*=.55+.7*h*h+.1*sin(h*9.-uT*14.); } else if(m<4.5){ p.xz*=1.+.25*h; } else if(m<5.5){ p.xz*=1.-.15*h; } }`;
 const COLONNE = `float h=vU.y, t=uT+vR.w; vec3 V=normalize(uCam-vW); float f=abs(dot(V,normalize(vec3(vN.x,0.,vN.z))));
  if(m<.5){ float n=br(vec2(vU.x*2.-t*.9-h*.6,h*.7-t*.25)), n2=br(vec2(vU.x*3.-t*1.4,h*1.3+.4)); float b=smoothstep(.45,.52,n*.65+n2*.35+(1.-f)*.12); a*=(b*.85+.12)*smoothstep(0.,.05,h)*smoothstep(1.,.8,h)*smoothstep(0.,.1,k)*smoothstep(1.,.88,k); c=mix(c*.55,c*1.25,step(.5,n2)); float o=smoothstep(.45,.47,n*.65+n2*.35+(1.-f)*.12)*smoothstep(.52,.49,n*.65+n2*.35+(1.-f)*.12); c=mix(c,vec3(.1,.08,.15),o*.6); }
- else if(m<1.5){ a*=smoothstep(1.,.0,h)*pow(f,1.6)*smoothstep(0.,.1,k)*(1.-smoothstep(.5,1.,k)); c*=1.5; }
+ else if(m<1.5){ a*=smoothstep(2.,8.,vz)*smoothstep(1.,.0,h)*pow(f,1.6)*smoothstep(0.,.1,k)*(1.-smoothstep(.5,1.,k)); c*=1.5; }
  else if(m<2.5){ float an=vU.x*6.2832; float pl=sin(an*46.+sin(h*3.)*.4); vec3 r=mix(c*.42,c*1.15,smoothstep(-.6,.8,pl)); float ba=smoothstep(.055,.05,h)+smoothstep(.012,.006,abs(h-.075)); r=mix(r,vec3(1.1,.8,.3)*(.7+.4*pl),clamp(ba,0.,1.)); float fe=smoothstep(.93,.94,h-.03*abs(sin(an*10.))); r=mix(r,vec3(1.1,.8,.3),fe); float ou=smoothstep(0.,.14,k)*smoothstep(1.,.88,k); float vi=1.-ou; if(h<vi) discard; float pr=smoothstep(2.,9.,vz); c=r; a*=.94*mix(.25,1.,pr); }
  else if(m<3.5){ float n=br(vec2(vU.x*2.,h*.8-t*1.5)); a*=smoothstep(.3,.42,n+(.5-h)*.35)*smoothstep(1.,.75,h+k*.5)*(1.-smoothstep(.7,1.,k)); c=mix(c,vec3(1.1),step(.62,n+h*.12)); }
  else if(m<4.5){ float n=br(vec2(vU.x*3.,h*.5-t*.7)); a*=smoothstep(.0,.1,h)*pow(1.-h,1.4)*(.35+.9*smoothstep(.45,.7,n))*(1.-smoothstep(.7,1.,k)); c*=1.3; }
@@ -85,7 +85,7 @@ export class Effets {
     this.rubans(); this.lumi = []; this.taches = []; this.secousse = 0; this.t = 0; this.grades = [];
   }
   // particule : p(position) v(vitesse) d(durée) c(couleur) f(forme) s0,s1(tailles) g(gravité) r(frein) rot,vr,etire,add
-  part(x, y, z, vx, vy, vz, d, c, f, s0, s1 = 0, g = 0, r = 0, add = 1, etire = 0, rot = rnd() * 6.28, vr = 0, retard = 0) {
+  part(x, y, z, vx, vy, vz, d, c, f, s0, s1 = 0, g = 0, r = 0, add = f === 3 ? .3 : 1, etire = 0, rot = rnd() * 6.28, vr = 0, retard = 0) {
     const i = this.pi * 4, [A, B, D, E, H] = this.pa; c = C(c); A.array[i] = x; A.array[i + 1] = y; A.array[i + 2] = z; A.array[i + 3] = this.t + retard; B.array[i] = vx; B.array[i + 1] = vy; B.array[i + 2] = vz; B.array[i + 3] = d; D.array[i] = c[0]; D.array[i + 1] = c[1]; D.array[i + 2] = c[2]; D.array[i + 3] = f; E.array[i] = s0; E.array[i + 1] = s1; E.array[i + 2] = g; E.array[i + 3] = r; H.array[i] = rot; H.array[i + 1] = vr; H.array[i + 2] = etire; H.array[i + 3] = add; this.pi = (this.pi + 1) % this.N; this.pn++;
   }
   // gerbe : n particules en boule/anneau/jet

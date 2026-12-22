@@ -28,16 +28,16 @@ void main(){
   float dn=lin(texture2D(tProf,uv+vec2(0.,px.y)).x),ds=lin(texture2D(tProf,uv-vec2(0.,px.y)).x),de=lin(texture2D(tProf,uv+vec2(px.x,0.)).x),dw=lin(texture2D(tProf,uv-vec2(px.x,0.)).x);
   float an=texture2D(tScene,uv+vec2(0.,px.y)).a,as_=texture2D(tScene,uv-vec2(0.,px.y)).a,ae=texture2D(tScene,uv+vec2(px.x,0.)).a,aw=texture2D(tScene,uv-vec2(px.x,0.)).a;
   float c2=max(abs(dn+ds-2.*d0),abs(de+dw-2.*d0)); bord=smoothstep(.02,.05,c2/(d0*.9+1.)); float mi=max(max(abs(an-as_),abs(ae-aw)),max(abs(s.a-an),abs(s.a-ae))); bord=max(bord,smoothstep(.015,.04,mi)*.8*smoothstep(70.,20.,d0));
-  float loin=smoothstep(25.,120.,d0); bord*=1.-loin*.85; if(d0>uPV.y*.9) bord*=.0;
+  bool lune=abs(s.a-.9725)<.0025; float loin=lune?0.:smoothstep(25.,120.,d0); bord*=1.-loin*.85; if(d0>uPV.y*.9) bord*=.0;
   // --- monde
   vec4 w=uInv*vec4(uv*2.-1.,z0*2.-1.,1.); vec3 P=w.xyz/w.w; vec3 dir=normalize(P-uCam);
   // --- brume d'air
-  float f=1.-exp(-pow(d0/uDist,1.6)); vec3 br=mix(uBrume2,uBrume,smoothstep(-.02,.16,dir.y)); if(d0<uPV.y*.9) c=mix(c,br,f*.92);
+  float f=1.-exp(-pow(d0/uDist,1.6)); vec3 br=mix(uBrume2,uBrume,smoothstep(-.02,.16,dir.y)); if(d0<uPV.y*.9) c=mix(c,br,lune?min(f,.12):f*.92);
   // --- territoires : l'intérieur est réimprimé dans une autre encre
   for(int i=0;i<${ND};i++){ vec4 D=uDom[i]; if(D.w<=0.) continue; vec2 q=P.xz-D.xy; float r=length(q); float R=D.z*D.w; bool ciel=d0>uPV.y*.5; float dedansCam=step(length(uCam.xz-D.xy),R+2.5); float m=ciel?dedansCam:smoothstep(R,R-.25,r); if(m<=0.) continue; float l=lum(c); vec3 k=c; float ty=uDomT[i]; float g=texture2D(tBruit,gl_FragCoord.xy/256.).g;
     if(ty<.5){ k=mix(vec3(.05,.03,.16),vec3(1.,.72,.45),smoothstep(.05,.9,l))*1.1; } // feu : nuit de fête
     else if(ty<1.5){ k=mix(vec3(.03,.13,.24),vec3(.55,.95,.95),smoothstep(.0,.8,l)); }
-    else if(ty<2.5){ k=mix(vec3(.1,.24,.46),vec3(.96,1.,1.),smoothstep(.02,.62,l)); }
+    else if(ty<2.5){ k=mix(vec3(.07,.2,.44),vec3(.84,.95,1.),smoothstep(.02,.95,l)); }
     else if(ty<3.5){ k=mix(vec3(.16,.09,.06),vec3(.98,.8,.52),smoothstep(.02,.8,l)); }
     else if(ty<4.5){ k=mix(vec3(.1,.03,.24),vec3(1.,.95,.45),smoothstep(.12,.75,l)); }
     else if(ty<5.5){ float a=atan(q.y,q.x); float tr=smoothstep(.42,.5,abs(fract(a*1.2+r*.35-uT*1.4)-.5)); k=mix(vec3(.05,.2,.2),vec3(.85,1.,.88),smoothstep(.0,.75,l))+tr*.12; }
@@ -59,7 +59,7 @@ void main(){
   vec2 e=v-.5; float vg=dot(e,e); c*=1.-uVig*smoothstep(.12,.62,vg); if(uDanger>0.) c=mix(c,vec3(.75,.05,.05),uDanger*smoothstep(.12,.5,vg)*.75);
   gl_FragColor=vec4(pow(clamp(c*uFade,0.,1.),vec3(.96)),1.);
 }`;
-const BRILLE = `varying vec2 v; uniform sampler2D tFx,tScene; void main(){ vec4 f=texture2D(tFx,v); vec4 s=texture2D(tScene,v); vec3 c=max(f.rgb-.55,0.)*.9; if(s.a>.985) c+=s.rgb*.5; gl_FragColor=vec4(min(c,vec3(6.)),1.); }`;
+const BRILLE = `varying vec2 v; uniform sampler2D tFx,tScene; void main(){ vec4 f=texture2D(tFx,v); vec4 s=texture2D(tScene,v); vec3 c=max(f.rgb-.55,0.)*.9; if(s.a>.985) c+=s.rgb*.5; if(abs(s.a-.9725)<.0025) c+=max(s.rgb-.62,0.)*.42; gl_FragColor=vec4(min(c,vec3(6.)),1.); }`;
 const FLOU = `varying vec2 v; uniform sampler2D t; uniform vec2 d; void main(){ vec3 c=texture2D(t,v).rgb*.227; c+=(texture2D(t,v+d*1.385).rgb+texture2D(t,v-d*1.385).rgb)*.316; c+=(texture2D(t,v+d*3.231).rgb+texture2D(t,v-d*3.231).rgb)*.0703; gl_FragColor=vec4(c,1.); }`;
 const pm = (f, u) => new THREE.ShaderMaterial({ vertexShader: PLEIN, fragmentShader: f, uniforms: u, depthTest: false, depthWrite: false, blending: THREE.NoBlending });
 
@@ -89,6 +89,6 @@ export class Rendu {
     r.setRenderTarget(this.rs); r.setClearColor(0x000000, 0); r.clear(); r.render(this.scene, c);
     r.setRenderTarget(this.rf); r.setClearColor(0, 0); r.clear(true, false, false); r.render(this.fx, c);
     this.passe(this.mB, this.a1); this.flou(this.a1, this.a2); this.mF.uniforms.t.value = this.a1.texture; this.mF.uniforms.d.value.set(1 / this.a1.width, 0); this.passe(this.mF, this.b1); this.flou(this.b1, this.b2); this.flou(this.b1, this.b2);
-    this.passe(this.mI, null);
+    this.passe(this.mI, null); if (this.sur) { r.setRenderTarget(null); r.render(this.sur, c); }
   }
 }

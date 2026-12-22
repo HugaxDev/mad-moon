@@ -31,7 +31,7 @@ export class Salle { // une salle d'attente, puis une partie à 20 pas par secon
     if (a[0] === 'entre') return this.entre(c, a); const j = c.j; if (!j) return; const S = this.S, h = S && !S.fini && j.h ? j.h : null;
     switch (a[0]) {
       case 'c': if (h) { const C = h.cmd; let x = nb(a[1], -1, 1), z = nb(a[2], -1, 1); const l = Math.hypot(x, z); if (l > 1) { x /= l; z /= l; } C.mx = x; C.mz = z; C.att = a[3] ? 1 : 0; C.cap = a[4] === null ? null : nb(a[4], -10, 10); C.cible = a[5] | 0; C.pos = Array.isArray(a[6]) ? [nb(a[6][0], -70, 70), nb(a[6][1], -34, 34)] : null; } break;
-      case 'l': if (h && /^[ABCDUE]$/.test(a[1])) S.lance(h, a[1], nb(a[2], -90, 90), nb(a[3], -60, 60)); break; case 'o': if (h) S.choisit(h, a[1] | 0); break;
+      case 'l': if (h && /^[ABCDUE]$/.test(a[1])) S.lance(h, a[1], nb(a[2], -90, 90), nb(a[3], -60, 60)); break; case 'o': if (h) S.choisit(h, a[1] | 0); break; case 'b': if (h) S.achete(h, String(a[1])); break; case 'n': if (h) S.partition(h, a[1] | 0); break; case 'v': if (h) S.vend(h, String(a[1])); break; case 'r': if (h) S.rentre(h); break;
       case 'nom': j.nom = net(a[1]); this.etat(); break; case 'mage': if (this.libre(a[1], j.eq, j)) j.mage = a[1]; this.etat(); break;
       case 'place': { const e = a[1] ? 1 : 0, p = Math.max(0, Math.min(2, a[2] | 0)); if (!this.j.some(q => q !== j && q.eq === e && q.p === p)) { j.eq = e; j.p = p; if (!this.libre(j.mage, e, j)) j.mage = ORDRE.find(m => this.libre(m, e, j)); } this.etat(); break; }
       case 'niv': if (j.i === this.hote) { this.niv = Math.max(0, Math.min(2, a[1] | 0)); this.etat(); } break; case 'go': if (j.i === this.hote && (!S || S.fini)) this.lance(); break; case 'sort': j.parti = 1; this.parti(c); break;

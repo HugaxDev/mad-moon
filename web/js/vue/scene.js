@@ -2,6 +2,7 @@
 import * as THREE from '../../vendor/three.module.min.js'; import { GLTFLoader } from '../../vendor/loaders/GLTFLoader.js';
 import { Rendu, G } from './rendu.js'; import { U } from './encre.js'; import { Monde } from './monde.js'; import { Effets, F, C } from './effets.js'; import { Atelier, Anims } from './persos.js'; import { Solides } from './solides.js'; import { Troupe } from './acteurs.js'; import { Sorts, PAL } from './sorts.js'; import { Lune } from './lune.js'; import { Bulles } from './bulles.js';
 import { MAISONS, MURS, H, L } from '../regles/carte.js'; import { MAGES } from '../regles/mages.js';
+import './impacts.js';
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), hyp = Math.hypot, rnd = Math.random, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), hx = h => { const n = parseInt(h.slice(1), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
 
 export async function charge(base = './', suivi = () => { }) { // tous les fichiers, une seule fois
@@ -37,7 +38,9 @@ export class Vue {
   recoit(p, evs) { for (const e of evs) { if (e.e === 'saute') { const a = this.T.par.get(e.i); if (a) a.saut = p.t; } this.evs.push([p.t, e]); } this.T.recoit(p); if (p.n) for (const f of p.n) if (f[1] === 'h') this.anneau(this.T.par.get(f[0])); }
 
   // --- une image. tr = temps de la partie à montrer
+  fige(d = .07) { const t = performance.now(); if (t < (this.figeT || 0)) return; this.figeT = t + 320; this.figeD = d; }
   image(dt, tr) {
+    if (this.figeD > 0) { this.figeD -= dt; dt *= .05; }
     U.uT.value += dt; const t = U.uT.value; while (this.evs.length && this.evs[0][0] <= tr + .001) { const [, e] = this.evs.shift(); this.evenement(e); }
     const moi = this.T.par.get(this.suivi || this.T.moi); this.T.maj(dt, tr, this.cam); if (moi) U.uHero.value.set(moi.x, moi.y, moi.z); this.so.maj(dt); this.S.maj(dt); this.M.champ.maj(dt, t); this.M.maj(dt, t, this.cam); this.M.ambiance(dt, t); this.camera(dt, moi); this.applique(1 - Math.exp(-dt * .9)); this.L.maj(dt, this.cam, this.acte, U.uHero.value, this.T.camp, this.folie); this.E.maj(dt, this.cam, this.M.lum); this.B.maj(this.T, this.T.moi, this.sansBarres); this.R.rendre(this.focus.x + Math.sin(this.cy) * 7, this.focus.z + Math.cos(this.cy) * 7);
   }
@@ -59,7 +62,7 @@ export class Vue {
   }
   plein(x, y, z) { for (const m of this.M.maisons) { if (m.mort || y > (m.top || 9)) continue; if (Math.abs(x - m.x) < m.w / 2 + .3 && Math.abs(z - m.z) < m.d / 2 + .3) { if (m.t === 'arcade' && y < 4.4) continue; return true; } } if (Math.abs(z) > 33.2 && y < 9 || Math.abs(x) > 70 && y < 9) return true; return false; }
   // --- crochets appelés par les sorts
-  chiffre(c, v, el, moi, gros) { const col = el === 'soin' ? [.6, 1, .65] : moi ? [1, .35, .28] : hx((PAL[el] || PAL.lumiere)[el === 'ombre' ? 0 : 1]).map(x => Math.min(1, x * .75 + .3)); this.B.texte((el === 'soin' ? '+' : '') + v, c.x + (rnd() - .5) * .7, c.y + c.haut * .82, c.z + (rnd() - .5) * .7, { c: col, s: (moi ? 24 : 27) * (gros ? 1.5 : 1) * (v < 25 ? .72 : 1), d: gros ? 1 : .75, up: 44, dx: (rnd() - .5) * 60 }); }
+  chiffre(c, v, el, moi, gros, faible) { const col = el === 'soin' ? [.6, 1, .65] : moi ? [1, .35, .28] : hx((PAL[el] || PAL.lumiere)[el === 'ombre' ? 0 : 1]).map(x => Math.min(1, x * .75 + .3)); this.B.texte((el === 'soin' ? '+' : '') + v + (faible ? ' !' : ''), c.x + (rnd() - .5) * .7, c.y + c.haut * .82, c.z + (rnd() - .5) * .7, { c: col, s: (moi ? 24 : 27) * (gros ? 1.6 : 1) * (faible ? 1.25 : 1) * (v < 25 ? .72 : 1), d: gros ? 1 : .75, up: 44, dx: (rnd() - .5) * 60 }); }
   etiquette(c, s, col) { if (hyp(c.x - U.uHero.value.x, c.z - U.uHero.value.z) < 22) this.B.texte(s, c.x, c.y + c.haut * .6, c.z, { c: hx(col), s: 24, d: .9, up: 26 }); }
   mot(s, x, z, duo, moi, n) { const c = { banquise: '#a9e4ff', courtcircuit: '#ffe14a', vapeur: '#e8f6f4', boue: '#d8a868', caramel: '#ffb43a', fournaise: '#ff8a3a', eclats: '#d8f3ff', blizzard: '#ffffff', prisme: '#ff9ae0', arcenciel: '#8affb0', singularite: '#d08aff', eclipse: '#b08aff', golem: '#f0cf96', tornade: '#bff0d2' }[n]; const t = U.uT.value, L = this.mots = (this.mots || []).filter(m => m.f > t); let y = 2.9; for (let k = 0; k < 6 && L.some(m => Math.hypot(m.x - x, m.z - z) < 7 && Math.abs(m.y - y) < 1.15); k++) y += 1.2; if (y > 7.2) return; L.push({ x, z, y, f: t + 1.1 }); this.B.texte(s + ' !', x, y, z, { c: hx(c), s: moi ? 46 : 29, d: 1.25, up: 30, fort: 1 }); if (duo) this.B.texte('DUO', x, y, z, { c: [1, .84, .4], s: moi ? 26 : 19, d: 1.25, up: 30, oy: (moi ? 43 : 29) * this.B.ech, fort: 1, retard: .08 }); }
 }

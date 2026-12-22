@@ -8,6 +8,10 @@ export class Local {
   cmd(c) { Object.assign(this.h.cmd, c); }
   lance(s, x, z) { this.S.lance(this.h, s, x, z); }
   choisit(k) { this.S.choisit(this.h, k); }
+  achete(k) { this.S.achete(this.h, k); }
+  partition(n) { this.S.partition(this.h, n); }
+  vend(k) { this.S.vend(this.h, k); }
+  rentre() { this.S.rentre(this.h); }
   quitte() { }
 }
 export class EnLigne { // même chose par le réseau ; `salon` tient la connexion
@@ -20,5 +24,9 @@ export class EnLigne { // même chose par le réseau ; `salon` tient la connexio
   cmd(c) { this.c = c; const t = performance.now(), k = `${c.mx.toFixed(2)},${c.mz.toFixed(2)},${c.att},${c.cible || 0}`; if (t - this.env < (k !== this.ck ? 45 : 110)) return; this.env = t; this.ck = k; this.so.envoie(['c', +c.mx.toFixed(2), +c.mz.toFixed(2), c.att, c.cap === null ? null : +c.cap.toFixed(2), c.cible || 0, c.pos ? [+c.pos[0].toFixed(2), +c.pos[1].toFixed(2)] : null]); }
   lance(s, x, z) { this.so.envoie(['l', s, +x.toFixed(2), +z.toFixed(2)]); }
   choisit(k) { this.so.envoie(['o', k]); }
+  achete(k) { this.so.envoie(['b', k]); }
+  partition(n) { this.so.envoie(['n', n]); }
+  vend(k) { this.so.envoie(['v', k]); }
+  rentre() { this.so.envoie(['r']); }
   quitte() { this.so.quitte(); }
 }

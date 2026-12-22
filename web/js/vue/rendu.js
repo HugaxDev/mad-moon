@@ -11,15 +11,16 @@ export const PROF = /*glsl*/`uniform sampler2D tProf; uniform vec2 uPV,uRes; flo
 export const G = { // réglages d'impression, animés par la partie
   tProf: { value: null }, tScene: { value: null }, tFx: { value: null }, tB1: { value: null }, tB2: { value: null }, tBruit: U.tBruit, uT: U.uT, uPV: FX.uPV, uPix: { value: new THREE.Vector2() }, uInv: { value: new THREE.Matrix4() }, uCam: U.uCam,
   uEncre: { value: new THREE.Color('#1a1330') }, uTrait: { value: 1.15 }, uBrume: { value: new THREE.Color('#6d4a78') }, uBrume2: { value: new THREE.Color('#e08a5a') }, uDist: { value: 95 }, uTeinte: { value: new THREE.Color(1, 1, 1) }, uSat: { value: 1.08 }, uExpo: { value: 1 }, uChoc: { value: 0 }, uChocC: { value: new THREE.Color('#ff2a1a') }, uVig: { value: .32 }, uAberr: { value: 0 }, uRadial: { value: 0 }, uCentre: { value: new THREE.Vector2(.5, .5) },
-  uDom: { value: Array.from({ length: ND }, () => new THREE.Vector4(0, 0, .01, 0)) }, uDomT: { value: new Float32Array(ND) }, uLent: { value: new THREE.Vector4(0, 0, 0, 0) }, uMort: { value: 0 }, uDanger: { value: 0 }, uFade: { value: 1 }, uSang: { value: 0 },
+  uDom: { value: Array.from({ length: ND }, () => new THREE.Vector4(0, 0, .01, 0)) }, uDomT: { value: new Float32Array(ND) }, uLent: { value: new THREE.Vector4(0, 0, 0, 0) }, uMort: { value: 0 }, uDanger: { value: 0 }, uFade: { value: 1 }, uSang: { value: 0 }, uOnde: { value: [new THREE.Vector4(), new THREE.Vector4()] }, uLignes: { value: new THREE.Vector4() },
 };
 const IMPRESSION = /*glsl*/`
-varying vec2 v; uniform sampler2D tScene,tProf,tFx,tB1,tB2,tBruit; uniform float uT,uTrait,uDist,uSat,uExpo,uChoc,uVig,uAberr,uRadial,uMort,uDanger,uFade,uSang; uniform vec2 uPV,uPix,uCentre; uniform mat4 uInv; uniform vec3 uCam,uEncre,uBrume,uBrume2,uTeinte,uChocC; uniform vec4 uDom[${ND}]; uniform float uDomT[${ND}]; uniform vec4 uLent;
+varying vec2 v; uniform sampler2D tScene,tProf,tFx,tB1,tB2,tBruit; uniform float uT,uTrait,uDist,uSat,uExpo,uChoc,uVig,uAberr,uRadial,uMort,uDanger,uFade,uSang; uniform vec2 uPV,uPix,uCentre; uniform mat4 uInv; uniform vec3 uCam,uEncre,uBrume,uBrume2,uTeinte,uChocC; uniform vec4 uDom[${ND}]; uniform float uDomT[${ND}]; uniform vec4 uLent,uOnde[2],uLignes;
 float lin(float z){ return uPV.x*uPV.y/(uPV.y-z*(uPV.y-uPV.x)); }
 float lum(vec3 c){ return dot(c,vec3(.3,.59,.11)); }
 void main(){
   vec2 uv=v; float asp=uPix.y/uPix.x; // uPix = 1/résolution
   if(uLent.w>0.){ vec2 d=uv-uLent.xy; d.x*=uPix.y/uPix.x; float r=length(d)/uLent.z; if(r<1.){ float f=pow(1.-r,2.)*uLent.w; float a=f*2.2; vec2 e=vec2(d.x*cos(a)-d.y*sin(a),d.x*sin(a)+d.y*cos(a))*(1.-f*.65); e.x/=uPix.y/uPix.x; uv=uLent.xy+e; } }
+  for(int i=0;i<2;i++){ vec4 O=uOnde[i]; if(O.w>0.){ vec2 d=uv-O.xy; d.x*=uPix.y/uPix.x; float l=length(d), w=(l-O.z)/.05; vec2 n=d/max(l,.001); n.x/=uPix.y/uPix.x; uv-=n*exp(-w*w)*O.w*.035; } }
   if(uRadial>0.){ uv=mix(uv,uCentre,uRadial*.04*(texture2D(tBruit,vec2(atan(uv.y-uCentre.y,uv.x-uCentre.x)*1.3,uT*3.)).r)); }
   float z0=texture2D(tProf,uv).x; float d0=lin(z0); vec4 s=texture2D(tScene,uv);
   vec3 c=s.rgb; if(uAberr>0.){ vec2 o=(uv-.5)*uAberr*.02; c.r=texture2D(tScene,uv+o).r; c.b=texture2D(tScene,uv-o).b; }
@@ -44,7 +45,9 @@ void main(){
     else if(ty<6.5){ vec2 h=gl_FragCoord.xy/7.; float p=length(fract(h)-.5); k=mix(vec3(.96,.2,.55),vec3(1.,.93,.86),step(p,.18+l*.75)); }
     else if(ty<7.5){ k=mix(vec3(.02,.01,.03),vec3(.98,.93,.8),step(.34+(g-.5)*.12,l)); k=mix(k,vec3(.9,.05,.05),step(.12,c.r-max(c.g,c.b))); }
     else if(ty<8.5){ k=mix(vec3(.5,.24,.2),vec3(1.,.97,.8),smoothstep(-.05,.6,l)); }
-    else { k=mix(vec3(.9,.75,1.),vec3(.07,.0,.16),smoothstep(.0,.7,l)); }
+    else if(ty<9.5){ k=mix(vec3(.9,.75,1.),vec3(.07,.0,.16),smoothstep(.0,.7,l)); }
+    else if(ty<10.5){ k=mix(vec3(.1,.07,.06),vec3(1.,.74,.42),smoothstep(.04,.8,l)); }
+    else { float w=.5+.5*sin(r*3.2-uT*9.); k=mix(vec3(.05,.08,.32),vec3(.62,.86,1.),smoothstep(.0,.8,l))+w*w*w*.13; }
     c=mix(c,k,m*.88); if(!ciel){ float an2=smoothstep(.35,.0,abs(r-R)); c=mix(c,vec3(1.,.95,.85),an2*.8); } }
   c=mix(c,uEncre,bord*.86);
   // --- effets et halos
@@ -54,6 +57,7 @@ void main(){
   { float M=max(c.r,max(c.g,c.b)); if(M>.78){ float T=.78+.26*(1.-exp(-(M-.78)*1.15)); vec3 t=c*T/M; float bl=1.-exp(-max(0.,M-1.25)*.34); c=mix(t,vec3(T),bl*.72); } } // épaule douce : la couleur reste, seul le cœur blanchit
   // --- papier
   float pa=texture2D(tBruit,gl_FragCoord.xy/300.).r; c*=.965+.055*pa; c=mix(c,c*vec3(1.03,1.,.94),.6); c+=(gr-.5)*.035;
+  if(uLignes.z>0.){ vec2 d=v-uLignes.xy; d.x*=uPix.y/uPix.x; float r=length(d), an=atan(d.y,d.x); float n=texture2D(tBruit,vec2(an*1.6+uLignes.w,.37)).r*.6+texture2D(tBruit,vec2(an*4.7-uLignes.w,.71)).r*.4; float L=smoothstep(.55,.6,n)*smoothstep(.24,.62,r); c=mix(c,vec3(1.,.97,.9),L*uLignes.z); }
   // --- image de choc
   if(uChoc>0.){ float k=step(.42+(gr-.5)*.3,lum(c)); vec3 n=mix(vec3(1.,.97,.9),vec3(.04,.02,.06),k); n=mix(n,uChocC,step(.5,lum(fx.rgb))*.85); c=mix(c,n,uChoc); }
   vec2 e=v-.5; float vg=dot(e,e); c*=1.-uVig*smoothstep(.12,.62,vg); if(uDanger>0.) c=mix(c,vec3(.75,.05,.05),uDanger*smoothstep(.12,.5,vg)*.75);

@@ -17,7 +17,7 @@ const tQ = new Float32Array(NB * 4), tP = new Float32Array(3), uQ = new Float32A
 
 export class Atelier { // charge une fois, fabrique des acteurs
   constructor(glb, anims) { this.an = anims; const J = glb.parser.json; this.rot = J.extras.rot; this.par = J.extras.par; this.modeles = {}; glb.scene.traverse(o => { if (o.isMesh) { const n = J.nodes.find(q => q.name === o.name); this.modeles[o.name] = { geo: o.geometry, ...n.extras }; } }); const os = this.os = anims.m.os; this.P = os.map(b => os.indexOf(this.par[b])); this.R0 = new Float32Array(this.rot.root); }
-  acteur(nom, o) { return new Acteur(this, nom, o); }
+  acteur(nom, o) { return new Acteur(this, this.modeles[nom] ? nom : { gustave: 'blaise', melodie: 'vertige' }[nom] || 'pierrot', o); }
 }
 export class Acteur {
   constructor(A, nom, o = {}) {
@@ -49,7 +49,7 @@ export class Acteur {
     }
     const m = this.m1; for (let b = 0; b < NB; b++) { mat(m, 0, wq, b * 4, wp, b * 3); mul(bm, b * 16, m, 0, inv, b * 16); }
     // le groupe
-    const g = this.g, e = this.ech; g.position.set(x, this.y, z); g.rotation.y = this.cap; g.scale.setScalar(e); if (dt > 0) this.chaines(Math.min(.04, dt), x, this.y, z, e); this.sk.boneTexture.needsUpdate = true;
+    const g = this.g, e = this.ech; g.position.set(x, this.y, z); if (this.pen) { const p = this.pen; p.t += dt; const u = Math.exp(-p.t * 7) * Math.cos(p.t * 15) * p.f, a = Math.atan2(p.x, p.z) - this.cap; g.rotation.set(Math.cos(a) * u, this.cap, -Math.sin(a) * u, 'YXZ'); if (p.t > .7) this.pen = null; } else g.rotation.set(0, this.cap, 0, 'YXZ'); g.scale.setScalar(e); if (dt > 0) this.chaines(Math.min(.04, dt), x, this.y, z, e); this.sk.boneTexture.needsUpdate = true;
   }
   chaines(dt, X, Y, Z, e) {
     const c = Math.cos(this.cap), s = Math.sin(this.cap), wq = this.wq, wp = this.wp, bm = this.bm, m = this.m1, T = U.uT.value;

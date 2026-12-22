@@ -1,14 +1,15 @@
 // Les bots : même manette que les joueurs (h.cmd + S.lance), avec un temps de réaction et une précision qui dépendent du niveau 0, 1, 2.
 import { MAGES, SECOND, POUVOIRS } from './mages.js';
-import { DEPART, trajet, RUE, BASSIN } from './carte.js';
+import { DEPART, trajet, RUE, BASSIN } from './carte.js'; import { conseil, prixDe, bat, PRIX_PARTITION } from './loge.js';
 const hyp = Math.hypot;
 export const NIVEAUX = [{ nom: 'Tranquille', react: .75, err: 2.1, esq: .12, combo: .15, agr: .75 }, { nom: 'Normal', react: .42, err: 1.1, esq: .45, combo: .55, agr: 1 }, { nom: 'Enragé', react: .2, err: .4, esq: .85, combo: 1, agr: 1.12 }];
-const BON = { 'glace+eau': 3, 'foudre+eau': 3, 'feu+eau': 1, 'terre+eau': 1, 'feu+gomme': 3, 'gomme+feu': 2, 'vent+feu': 3, 'foudre+glace': 3, 'terre+glace': 3, 'vent+glace': 2.5, 'lumiere+glace': 2.5, 'lumiere+vapeur': 2, 'gravite+eau': 1.5, 'gravite+feu': 2, 'gravite+glace': 2 };
-const VITT = { vague: 13, bulle: 15, lance: 26, tornade: 8.5, elastique: 27, loup: 17, shuriken: 21, orbe: 9 };
+const BON = { 'glace+eau': 3, 'foudre+eau': 3, 'feu+eau': 1, 'terre+eau': 1, 'feu+gomme': 3, 'gomme+feu': 2, 'vent+feu': 3, 'foudre+glace': 3, 'terre+glace': 3, 'vent+glace': 2.5, 'lumiere+glace': 2.5, 'lumiere+vapeur': 2, 'gravite+eau': 1.5, 'gravite+feu': 2, 'gravite+glace': 2, 'son+glace': 3, 'fer+glace': 2.5, 'son+eau': 2, 'fer+eau': 2, 'fer+feu': 1.5 };
+const VITT = { vague: 13, bulle: 15, lance: 26, tornade: 8.5, poing: 23, elastique: 27, loup: 17, shuriken: 21, orbe: 9 };
 
 export function pense(S, h) {
-  h.cmd.pos = null; const N = NIVEAUX[h.bot] || NIVEAUX[1], C = h.cmd, I = h.ia, t = S.t; if (h.mort) { C.att = 0; C.mx = C.mz = 0; return; }
-  if (h.offre && t > h.offre.t + 1.5) { const o = h.offre; let k = Math.floor(S.al() * 3), best = -1; o.c.forEach((c, i) => { let n = S.al() * .8; if (o.type === 'magie') { const e = MAGES[c].el, m = MAGES[h.mage].el; n += Math.max(BON[m + '+' + e] || 0, BON[e + '+' + m] || 0) * .5; } else { const p = POUVOIRS[c]; n += p.noir ? .25 : .5; if (h.mage === 'pierrot' && p.m.pv > 0) n += .5; if (h.mage === 'volta' && p.m.cd) n += .4; } if (n > best) { best = n; k = i; } }); S.choisit(h, k); }
+  h.cmd.pos = null; const N = NIVEAUX[h.bot] || NIVEAUX[1], C = h.cmd, I = h.ia, t = S.t; if (t > (I.achT || 0)) { I.achT = t + .8 + S.al(); if (S.loge(h)) courses(S, h); } if (h.mort) { C.att = 0; C.mx = C.mz = 0; return; }
+  if (h.rentre) { C.att = 0; C.mx = C.mz = 0; if (S.ennemis(h.eq, h.x, h.z, 9, 'h').length) S.annuleT(h); return; }
+  if (h.offre && t > h.offre.t + 1.5) { const o = h.offre; let k = Math.floor(S.al() * 3), best = -1; o.c.forEach((c, i) => { let n = S.al() * .8; if (o.type === 'magie') { const e = MAGES[c].el, m = MAGES[h.mage].el; for (const q of S.heros) if (q.eq !== h.eq && bat(e, MAGES[q.mage].el)) n += .45; n += Math.max(BON[m + '+' + e] || 0, BON[e + '+' + m] || 0) * .5; } else { const p = POUVOIRS[c]; n += p.noir ? .25 : .5; if (h.mage === 'pierrot' && p.m.pv > 0) n += .5; if (h.mage === 'volta' && p.m.cd) n += .4; } if (n > best) { best = n; k = i; } }); S.choisit(h, k); }
   if (t >= (I.p || 0)) { I.p = t + N.react * (.7 + S.al() * .6); decide(S, h, N); }
   esquive(S, h, N);
   // marche
@@ -18,6 +19,10 @@ export function pense(S, h) {
   // coincé
   if (d > .01 && !h.et.root && !h.prep && hyp(h.vx, h.vz) < .6) { I.bloc = (I.bloc || 0) + .05; if (I.bloc > .8) { I.bloc = 0; I.vt = 0; I.fuit = { f: t + .5, dx: S.al() - .5, dz: S.al() - .5 }; } } else I.bloc = 0;
 }
+
+const vue = q => ({ mage: q.mage, objets: q.objets, poids: 500 + q.st.sous });
+export const voeu = (S, h) => conseil(vue(h), S.heros.filter(q => q.eq !== h.eq).map(vue));
+function courses(S, h) { for (let i = 0; i < 4; i++) { if (!h.part && Object.keys(h.objets).length >= 2) { if (h.sous < PRIX_PARTITION) return; S.partition(h, 1 + Math.floor(S.al() * 2)); } const k = voeu(S, h); if (!k || !S.achete(h, k)) return; } }
 
 function esquive(S, h, N) {
   const I = h.ia, t = S.t; if (I.esqT > t) return;
@@ -40,6 +45,8 @@ function decide(S, h, N) {
   const force = c => c.pv / 1000 * c.mDeg * (c.folie >= 100 ? 1.25 : 1); const nous = force(h) + A.reduce((a, c) => a + force(c), 0), eux = E.reduce((a, c) => a + force(c), 0);
   const tour = S.tours.find(T => !T.mort && T.eq !== h.eq && hyp(T.x - h.x, T.z - h.z) < 12.3), couvert = tour && S.u.some(c => !c.mort && c.eq === h.eq && c !== h && c.type !== 'h' && hyp(c.x - tour.x, c.z - tour.z) < 10.3);
   C.att = 0; C.cible = 0; I.marge = .7;
+  // la trappe : rentrer se soigner ou faire ses courses quand personne ne regarde
+  if (!E.length && !(tour && !couvert) && hyp(h.x - D.x, h.z) > 26 && t - (h.frappe || -9) > 2.5 && t > (I.trT || 0)) { const k = voeu(S, h), p = !h.part && Object.keys(h.objets).length >= 2 ? PRIX_PARTITION : k ? prixDe(h.objets, k) : 1e9, vagues = S.ennemis(h.eq, h.x, h.z, 9).length; if (q < .42 || (h.sous >= p + 60 && !vagues && S.al() < .12 + .1 * h.bot) || h.sous > p * 2.2 && S.al() < .3) { if (S.rentre(h)) { I.trT = t + 20; C.att = 0; C.mx = C.mz = 0; I.but = null; return; } } }
   // retraite
   const seuil = I.soin ? .82 : .27 + (E.length && eux > nous * 1.2 ? .14 : 0); I.soin = q < seuil && !(h.et.dernier);
   if (I.soin) {

@@ -53,7 +53,7 @@ void main(){
   c*=uTeinte*uExpo; float l=lum(c); c=mix(vec3(l),c,uSat); c=mix(c,vec3(l*.75,l*.78,l*.9),uMort); if(uSang>0.) c=mix(c,vec3(l*1.25,l*.28,l*.3),uSang*.35);
   c=c/(1.+max(vec3(0.),c-.75)*.62); // épaule douce
   // --- papier
-  float pa=texture2D(tBruit,gl_FragCoord.xy/420.).r; c*=.93+.12*pa; c=mix(c,c*vec3(1.03,1.,.94),.6); c+=(gr-.5)*.035;
+  float pa=texture2D(tBruit,gl_FragCoord.xy/300.).r; c*=.965+.055*pa; c=mix(c,c*vec3(1.03,1.,.94),.6); c+=(gr-.5)*.035;
   // --- image de choc
   if(uChoc>0.){ float k=step(.42+(gr-.5)*.3,lum(c)); vec3 n=mix(vec3(1.,.97,.9),vec3(.04,.02,.06),k); n=mix(n,uChocC,step(.5,lum(fx.rgb))*.85); c=mix(c,n,uChoc); }
   vec2 e=v-.5; float vg=dot(e,e); c*=1.-uVig*smoothstep(.12,.62,vg); if(uDanger>0.) c=mix(c,vec3(.75,.05,.05),uDanger*smoothstep(.12,.5,vg)*.75);

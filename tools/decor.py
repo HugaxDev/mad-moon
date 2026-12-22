@@ -240,6 +240,65 @@ p=P(); g=p.boule(0,0,0,1.,(1,1,1),1.,ico=2,n=0)
 for v in g:
     x,y,z=v.co; k=1.+.34*max(0,z)*(abs(x)*1.1-.25); v.co=Vector((x*1.05*(1+.25*z),y*.8,z*1.2*k-(.35 if abs(x)<.25 and z>.4 else 0)))
 p.ecrit('coeur',12)
+
+# --- créatures (uv.x = membre 1..4 pattes, 5 tête ; uv.y = pivot). Avant = -Y
+ENC=(.10,.07,.16); ENC2=(.17,.11,.27)
+def corps(p,pts,c,id,n=12):
+    """tube organique : pts = [(x,y,z,rx,rz)]"""
+    rs=[]
+    for (x,y,z,rx,rz) in pts: rs.append([p.bm.verts.new((x+math.cos(a)*rx,y,z+math.sin(a)*rz)) for a in [k*2*math.pi/n for k in range(n)]])
+    for A,B in zip(rs,rs[1:]):
+        for k in range(n): p.bm.faces.new((A[k],A[(k+1)%n],B[(k+1)%n],B[k]))
+    p.bm.faces.new(rs[0]); p.bm.faces.new(rs[-1][::-1]); g=[v for r in rs for v in r]; return p.fini(g,c,id)
+p=P(); corps(p,[(0,-.62,.86,.1,.12),(0,-.5,.84,.2,.25),(0,-.2,.8,.23,.3),(0,.15,.78,.18,.22),(0,.45,.8,.17,.2),(0,.66,.84,.08,.09)],ENC,.5)
+for k in range(9): y=-.55+k*.13; p.cone(0,y+.05,1.08-abs(k-2)*.022,.07,.0,.26,ENC2,.52,4,('X',-.7))
+p.tube([(0,.62,.86),(0,.95,.98),(0,1.25,.86),(0,1.5,.95)],.12,ENC2,.52,7,.01)
+for m,(x,y) in enumerate([(-.13,-.42),(.13,-.42),(-.12,.46),(.12,.46)]):
+    p.m=(m+1,.74); p.tube([(x,y,.78),(x*1.15,y+(.06 if y>0 else -.03),.42),(x*1.1,y-(.02 if y<0 else .1),.1),(x*1.1,y-.12,.03)],.085,ENC,.5,6,.035)
+p.m=(5,0); corps(p,[(0,-.55,1.0,.1,.12),(0,-.72,1.1,.15,.16),(0,-.88,1.08,.12,.12),(0,-1.12,1.0,.055,.05)],ENC,.5,10); corps(p,[(0,-.8,.99,.09,.04),(0,-1.08,.92,.04,.025)],ENC2,.52,8)
+g=corps(p,[(0,-.9,1.12,.1,.08),(0,-1.0,1.09,.085,.06),(0,-1.15,1.02,.045,.035)],(.97,.95,.88),.7,10)
+for sx in(-1,1): p.cone(sx*.09,-.68,1.3,.06,.0,.24,ENC,.5,4); p.boule(sx*.085,-.9,1.15,.03,(1.,.1,.05),1.,6,(1.5,.7,.6))
+for k in range(4): p.cone((-1 if k%2 else 1)*.035,-1.04-.05*(k//2),.96,.012,.0,.06,(1,1,.95),.72,4,('X',math.pi))
+p.ecrit('loup',50)
+p=P(); BL=(.28,.62,.78); corps(p,[(0,-1.05,.0,.03,.03),(0,-.85,.02,.16,.13),(0,-.45,.03,.27,.25),(0,.0,.02,.26,.26),(0,.5,.02,.14,.15),(0,.9,.03,.05,.07)],BL,.5,12)
+corps(p,[(0,-.8,-.07,.12,.05),(0,-.4,-.1,.2,.14),(0,.2,-.09,.17,.13),(0,.6,-.04,.07,.07)],(.92,.97,.95),.54,10); g=p.plaque([(0,0),(.2,.5),(.42,.0)],.05,BL,.5); bmesh.ops.rotate(p.bm,cent=(0,0,0),matrix=Matrix.Rotation(math.pi/2,3,'Z'),verts=g); p.bouge(g,(0,-.2,.22))
+g=p.plaque([(0,-.42),(.05,0),(0,.5),(.34,.62),(.16,0),(.28,-.5)],.05,BL,.5); bmesh.ops.rotate(p.bm,cent=(0,0,0),matrix=Matrix.Rotation(math.pi/2,3,'Z'),verts=g); p.bouge(g,(0,.85,.03))
+for s_ in(-1,1): p.tube([(s_*.2,-.3,-.04),(s_*.62,.05,-.18)],.1,BL,.5,5,.02); p.boule(s_*.15,-.76,.08,.03,(.05,.05,.1),.6,6)
+for k in range(8): a=-1.1+k*.32; p.cone(.13*math.sin(a),-.86-.05*math.cos(a),-.05,.02,.0,.06,(1,1,1),.72,4,('X',math.pi))
+p.ecrit('requin',50)
+p=P(); T1=(.16,.42,.52); T2=(.93,.88,.74)
+corps(p,[(0,-3.1,.1,.35,.3),(0,-2.7,.15,1.0,.85),(0,-1.8,.2,1.4,1.25),(0,-.6,.2,1.45,1.35),(0,.8,.15,1.1,1.05),(0,2.2,.1,.6,.55),(0,3.3,.2,.25,.25)],T1,.5,20)
+corps(p,[(0,-3.0,-.28,.55,.25),(0,-2.4,-.42,1.02,.5),(0,-1.2,-.45,1.2,.8),(0,.2,-.4,.95,.75),(0,1.4,-.2,.5,.45)],T2,.62,18)
+for k in range(7): p.tube([((k-3)*.3,-2.95+abs(k-3)*.08,-.38),((k-3)*.34,-1.2,-1.1+abs(k-3)*.1),((k-3)*.26,.3,-1.0+abs(k-3)*.1)],.05,(.75,.68,.52),.6,5,.02)
+for y,r in((-1.5,1.44),(-.1,1.42),(1.2,.98)): p.tour(0,0,0,[(r,0),(r+.07,.05),(r+.07,.16),(r,.2)],LAITON,.66,24); g=list(p.bm.verts)[-96:]; bmesh.ops.rotate(p.bm,cent=(0,0,0),matrix=Matrix.Rotation(math.pi/2,3,'X'),verts=g); bmesh.ops.scale(p.bm,vec=(1,1,.93),verts=g); p.bouge(g,(0,y,.18))
+for s_ in(-1,1):
+    for y in(-1.0,-.5,.0,.5): k=1.4-.12*max(0,y+.3); p.cone(s_*k,y,.55,.17,.17,.1,LAITON,.66,12,('Y',math.pi/2)); p.cone(s_*(k+.05),y,.55,.12,.12,.06,VITRE,1.,12,('Y',math.pi/2))
+    p.boule(s_*1.12,-2.25,.35,.17,(.98,.95,.85),.7,10); p.boule(s_*1.24,-2.3,.36,.09,NOIR,.5,8)
+    g=p.plaque([(0,0),(.7,.35),(2.1,.25),(2.7,-.15),(1.5,-.45),(.5,-.5)],.16,T1,.5); bmesh.ops.rotate(p.bm,cent=(0,0,0),matrix=Matrix.Rotation(-math.pi/2,3,'X')@Matrix.Rotation(.0,3,'Z'),verts=g); 
+    if s_<0: bmesh.ops.scale(p.bm,vec=(-1,1,1),verts=g)
+    p.bouge(g,(s_*1.1,-1.0,-.35))
+g=p.plaque([(0,-.2),(1.5,.55),(1.9,1.1),(.9,.75),(0,.45),(-.9,.75),(-1.9,1.1),(-1.5,.55)],.14,T1,.5); bmesh.ops.rotate(p.bm,cent=(0,0,0),matrix=Matrix.Rotation(-math.pi/2,3,'X'),verts=g); p.bouge(g,(0,3.2,.2)); p.cone(0,-1.1,1.6,.22,.3,.25,LAITON,.66,12); p.ecrit('baleine',50)
+# Tarasque : lion, carapace, six pattes, char de parade
+p=P(); V1=(.2,.45,.3); V2=(.32,.6,.36); MA=(.75,.28,.12); MA2=(.92,.5,.16); PEAU=(.86,.62,.34)
+p.boule(0,.35,1.35,1.55,V1,.5,20,(1.,1.25,.78)); 
+for i in range(4):
+    for k in range(-2,3):
+        a=k*.42; y=-.75+i*.75; R=1.5*math.sqrt(max(.1,1-((y-.35)/1.95)**2)); x=R*math.sin(a); z=1.35+.78*R*math.cos(a); g=p.cone(0,0,.2,.2,.0,.62,(.95,.88,.68),.7,7); bmesh.ops.rotate(p.bm,cent=(0,0,0),matrix=Matrix.Rotation(a,3,'Y')@Matrix.Rotation(-(y-.35)*.35,3,'X'),verts=g); p.bouge(g,(x,y,z)); g=p.cone(0,0,0,.27,.24,.1,LAITON,.66,10); bmesh.ops.rotate(p.bm,cent=(0,0,0),matrix=Matrix.Rotation(a,3,'Y')@Matrix.Rotation(-(y-.35)*.35,3,'X'),verts=g); p.bouge(g,(x*.98,y,z-.02))
+p.boule(0,.35,1.02,1.62,V2,.54,20,(1.,1.24,.3)); p.tour(0,0,0,[(1.6,0),(1.68,.07),(1.6,.14)],LAITON,.66,26); g=list(p.bm.verts)[-78:]; bmesh.ops.scale(p.bm,vec=(1,1.24,1),verts=g); p.bouge(g,(0,.35,1.12))
+for m,(x,y) in enumerate([(-1.05,-.75),(1.05,-.75),(1.2,.45),(-1.2,.45)]):
+    p.m=(m+1,.95); p.tube([(x,y,1.0),(x*1.15,y,.55),(x*1.12,y-.05,.14)],.27,PEAU,.42,9,.22); p.boule(x*1.12,y-.2,.13,.3,PEAU,.42,10,(1,1.2,.5))
+    for k in(-1,0,1): p.cone(x*1.12+k*.14,y-.55,.09,.06,.0,.2,(.98,.95,.85),.7,6,('X',math.pi/2))
+for s_,m in((-1,2),(1,1)): p.m=(m,.95); x=s_*1.0; p.tube([(x,1.55,1.0),(x*1.15,1.6,.55),(x*1.12,1.55,.14)],.27,PEAU,.42,9,.22); p.boule(x*1.12,1.4,.13,.3,PEAU,.42,10,(1,1.2,.5))
+p.m=(0,0); p.tube([(0,2.0,1.2),(0,2.8,1.0),(.3,3.5,1.3),(.1,4.1,1.9),(-.3,4.2,2.4)],.42,V1,.5,9,.1); p.boule(-.32,4.2,2.55,.22,MA2,.44,8); p.cone(-.35,4.2,2.85,.1,.0,.5,(.98,.95,.85),.7,6)
+for i in range(6): y=2.3+i*.33; p.cone(.05*i,y,1.35+max(0,i-2)*.18,.1,.0,.32,MA,.4,5)
+p.m=(5,0)
+for r,c,n,L_,id in((.98,MA,16,.7,.40),(.72,MA2,13,.55,.44)):
+    for i in range(n): a=i*2*math.pi/n+(.2 if r<.9 else 0); g=p.cone(0,0,L_/2,.24,.02,L_,c if i%2 else tuple(min(1,v*1.18) for v in c),id+.01*(i%2),5); bmesh.ops.rotate(p.bm,cent=(0,0,0),matrix=Matrix.Rotation(a,3,'Y')@Matrix.Rotation(.45,3,'X'),verts=g); p.bouge(g,(math.sin(a)*r*.62,-1.35 if r>.9 else -1.6,1.75+math.cos(a)*r*.62))
+p.boule(0,-1.75,1.75,.68,PEAU,.42,16,(1,.95,.95)); p.boule(0,-2.3,1.55,.42,(.95,.78,.5),.48,12,(1.1,.9,.7)); p.boule(0,-2.68,1.72,.16,NOIR,.5,8,(1.3,.8,.8)); corps(p,[(0,-1.7,1.22,.42,.12),(0,-2.2,1.12,.4,.13),(0,-2.55,1.12,.22,.09)],PEAU,.42,12); corps(p,[(0,-1.8,1.32,.36,.06),(0,-2.5,1.24,.3,.05)],(.45,.05,.06),.3,10)
+for s_ in(-1,1):
+    p.boule(s_*.28,-2.27,2.0,.17,(1.,.85,.2),1.,10); p.boule(s_*.29,-2.42,2.0,.07,NOIR,.5,6); p.boite(s_*.29,-2.33,2.2,.4,.2,.1,MA,.4,0,('Y',s_*.35)); p.boule(s_*.62,-1.5,2.25,.2,PEAU,.42,8,(1,.5,1)); p.cone(s_*.24,-2.52,1.34,.055,.0,.3,(.98,.95,.85),.7,6,('X',math.pi)); p.cone(s_*.2,-2.5,1.28,.05,.0,.22,(.98,.95,.85),.7,6)
+for k in range(6): p.cone(-.2+k*.08,-2.6,1.36,.03,.0,.12,(.98,.95,.85),.7,5,('X',math.pi))
+p.ecrit('tarasque',45)
 bpy.ops.object.select_all(action='SELECT'); bpy.ops.export_scene.gltf(filepath='/home/claude/madmoon/web/assets/decor.glb',export_format='GLB',export_yup=True,export_apply=True,export_vertex_color='NAME',export_vertex_color_name='Color',export_active_vertex_color_when_no_material=True,export_materials='NONE',export_animations=False)
 T=0
 for o in bpy.data.objects: n=sum(len(p.vertices)-2 for p in o.data.polygons); T+=n; print(o.name,n,end=' | ')

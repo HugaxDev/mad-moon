@@ -23,6 +23,7 @@ vec3 peindre(vec3 alb, vec3 N, vec3 P, float om, float ao, float rim){
 `;
 const SOMMET = /*glsl*/`
 #include <common>
+#include <morphtarget_pars_vertex>
 #include <skinning_pars_vertex>
 #include <shadowmap_pars_vertex>
 varying vec3 vP; varying vec3 vN; varying vec4 vC; varying vec2 vU;

@@ -11,19 +11,19 @@ if dev=='cpu':
     torch.load=L
 from chatterbox.mtl_tts import ChatterboxMultilingualTTS
 m=ChatterboxMultilingualTTS.from_pretrained(device=dev); print('charge',m.sr,flush=True)
-T=dict(ouverture="Mesdames et messieurs, que le spectacle commence !",acte1="Acte deux ! La pleine lune se lève !",acte2="Acte trois ! La Lune est devenue folle !",eclipse="Éclipse ! Plus rien ne peut la retenir !",premier="Premier sang !",double="Doublé !",triple="Triplé !",quadruple="Quadruplé ! Du jamais vu !",serie="Personne ne peut l'arrêter !",tour_bien="Une tourelle ennemie s'écroule !",tour_mal="Notre tourelle est tombée !",boss="La Tarasque est de sortie !",boss_bien="La Tarasque se bat pour nous !",boss_mal="La Tarasque marche sur nous !",maree="Caprice de la Lune : la grande marée !",apesanteur="Caprice de la Lune : plus de gravité !",etoiles="Caprice de la Lune : une pluie d'étoiles !",sang="Caprice de la Lune : la lune de sang !",morsure="Attention ! La Lune va mordre !",croque="Croqué tout cru !",victoire="Victoire ! Quel triomphe, mes amis !",defaite="Rideau ! C'est la défaite.",coeur="Notre cœur est attaqué !",magie="Une seconde magie s'offre à vous !",folie="Votre folie est à son comble !",scene="En scène !",mage="Choisissez votre mage !",arrive="Un nouvel artiste entre en scène !",ruine="Tout s'écroule !",trente="Plus que trente secondes !")
+T=dict(premier="Et voilà le premier sang de la soirée !",double="Un doublé, mesdames et messieurs !",triple="Un triplé, c'est magnifique !",quadruple="Un quadruplé, du jamais vu !",serie="Mais qui va donc l'arrêter ?",tour_bien="Une tourelle ennemie vient de tomber !",boss="Attention, la Tarasque entre en piste !",boss_bien="La Tarasque combat à nos côtés !",victoire="Victoire ! Quel triomphe !",defaite="C'est la défaite, baissez le rideau.",folie="Votre folie est à son comble !",croque="La Lune l'a croqué tout entier !",ruine="L'immeuble s'effondre !",trente="Il ne reste plus que trente secondes !",scene="En scène, les artistes !",prime="La prime est à vous !",loge="Passez donc à la loge, il y a des merveilles !",sang="Caprice de la Lune : une lune de sang !",boss_mal="La Tarasque marche sur nous !",choc="Quel duel de magie !")
 from faster_whisper import WhisperModel
 W=WhisperModel('small',device='cpu',compute_type='int8'); import re,unicodedata,difflib
 N=lambda s:re.sub(r'[^a-z0-9 ]','',unicodedata.normalize('NFD',s.lower()).encode('ascii','ignore').decode()).split()
 meta={}
-for tour in range(3):
+for tour in range(5):
     for k,t in T.items():
         if meta.get(k,{}).get('s',0)>=.92: continue
         t0=time.time()
         try:
-            torch.manual_seed(100+tour*17+len(k)); w=m.generate(t,language_id='fr',exaggeration=[.75,.6,.9][tour],cfg_weight=[.4,.5,.3][tour],temperature=[.8,.7,.8][tour])
+            torch.manual_seed(100+tour*17+len(k)); w=m.generate(t,language_id='fr',exaggeration=[.6,.7,.5,.8,.6][tour],cfg_weight=[.5,.45,.6,.4,.5][tour],temperature=[.7,.8,.65,.8,.9][tour])
             x=w.squeeze().cpu().numpy().astype('float32'); a=np.abs(x); q=np.where(a>.02*a.max())[0]; x=x[max(0,q[0]-600):q[-1]+2500]; x/=np.abs(x).max()*1.05
-            f=f'{k}_{tour}.wav'; sf.write(f,x,m.sr); g=' '.join(s.text for s in W.transcribe(np.interp(np.arange(0,len(x),m.sr/16000),np.arange(len(x)),x).astype('float32'),language='fr')[0]); s=difflib.SequenceMatcher(None,N(t),N(g)).ratio()
+            f=f'{k}_{tour}.wav'; sf.write(f,x,m.sr); G=list(W.transcribe(np.interp(np.arange(0,len(x),m.sr/16000),np.arange(len(x)),x).astype('float32'),language='fr',word_timestamps=True)[0]); w_=[q for z in G for q in z.words]; nv=len(N(t)); w_=w_[:nv+1] if len(w_)>nv+2 else w_; g=' '.join(q.word.strip() for q in w_); x=x[:int((w_[-1].end+.22)*m.sr)] if w_ else x; x[-int(.05*m.sr):]*=np.linspace(1,0,int(.05*m.sr)); sf.write(f,x,m.sr); s=difflib.SequenceMatcher(None,N(t),N(g)).ratio()
             print(k,tour,round(s,2),'|',g,'|',round(len(x)/m.sr,2),'s en',round(time.time()-t0,1),flush=True)
             if s>meta.get(k,{}).get('s',-1): meta[k]=dict(f=f,s=s,g=g,d=len(x)/m.sr)
         except Exception: traceback.print_exc()

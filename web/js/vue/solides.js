@@ -44,7 +44,7 @@ export function formes() {
 const CAP = { pave: 90, plaque: 40, poing: 4, dame: 2, cymbale: 6, pic: 90, roc: 70, pilier: 8, shuri: 14, meteore: 6, fusee: 20, chapeau: 4, berl: 12, etoile: 12, gomme: 40, carte: 30, vague: 6, eclat: 60 };
 export class Solides {
   constructor(scene) {
-    this.geos = formes(); this.L = {}; for (const t in CAP) { const m = encre({ rim: .5, double: t === 'vague' || t === 'carte' || t === 'plaque' || t === 'cymbale' }), im = new THREE.InstancedMesh(this.geos[t], m, CAP[t]); im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.castShadow = im.receiveShadow = true; im.frustumCulled = false; im.count = 0; im.visible = false; scene.add(im); this.L[t] = { im, l: [], n: CAP[t] }; }
+    this.geos = formes(); this.L = {}; for (const t in CAP) { const m = encre({ rim: .5, occulte: true, double: t === 'vague' || t === 'carte' || t === 'plaque' || t === 'cymbale' }), im = new THREE.InstancedMesh(this.geos[t], m, CAP[t]); im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.castShadow = im.receiveShadow = true; im.frustumCulled = false; im.count = 0; im.visible = false; scene.add(im); this.L[t] = { im, l: [], n: CAP[t] }; }
   }
   // o : x,y,z, rx,ry,rz, sx,sy,sz, d durée, f(o,k,dt), reste
   met(t, o) { const L = this.L[t]; if (L.l.length >= L.n) L.l.shift(); o.t = -(o.retard || 0); o.d ??= 1; o.y ??= 0; o.sx ??= 1; o.sy ??= o.sx; o.sz ??= o.sx; L.l.push(o); return o; }

@@ -10,6 +10,10 @@ Les règles, le code, les personnages, les décors, les sorts et les textes sont
 ## Animations des personnages
 - Universal Animation Library, Quaternius (CC0) : https://quaternius.com. Remontées et adaptées à nos personnages.
 
+## Personnages, gardiens et icônes
+- Dessins des quinze persos, des quatre gardiens et des 144 icônes : Qwen-Image-2512 (Apache 2.0) : https://huggingface.co/Qwen/Qwen-Image-2512, à partir de nos descriptions
+- Passage en 3D : TRELLIS.2, Microsoft (MIT) : https://huggingface.co/microsoft/TRELLIS.2-4B, via pixal3d.cpp (MIT). Allègement, squelette, couleurs, armes et animation faits ici.
+
 ## Musiques et voix
 - Musiques composées avec ACE-Step 1.5 (licence MIT) : https://github.com/ace-step/ACE-Step-1.5
 - Voix de Monsieur Loyal : Chatterbox Multilingual, Resemble AI (MIT) : https://github.com/resemble-ai/chatterbox

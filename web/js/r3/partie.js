@@ -7,7 +7,7 @@ export { DT }; export const G = 26, NIVMAX = 15, MINUIT = 360, HORAIRE = { bibli
 const R = Math.round, al01 = Math.random, cl = (v, a, b) => v < a ? a : v > b ? b : v;
 export const XP = n => 95 + 62 * (n - 1) + 6 * (n - 1) ** 2; // pour passer du niveau n au suivant
 export const DOTS = { eau: 6, feu: 5, glace: 8, vapeur: 4, fumee: 4, tornade: 4, foudre: 1.2 }, OPAQUE = { vapeur: 1, fumee: 1 };
-export const QUETES = { tank: [9000, 'Encaisser', 'pv', 280], carry: [70, 'Soldats tués', 'ad', 18], pont: [30, 'Sorts touchés depuis le pont', 'hs', 15], grimpeur: [30, 'Lumière et embuscades', 'vit', 7], fouilleur: [45, 'Pièces et ateliers', 'hs', 15] };
+export const QUETES = { tank: [15000, 'Coups encaissés', 'pv', 280], carry: [70, 'Soldats tués', 'ad', 18], pont: [30, 'Sorts touchés depuis le pont', 'hs', 15], grimpeur: [45, 'Lumière et embuscades', 'vit', 7], fouilleur: [60, 'Pièces et ateliers', 'hs', 15] };
 // les ateliers. tient : ce que l'équipe gagne tant qu'il tourne ; niv : ce qu'elle garde pour toute la partie, par niveau (4 pièces déposées = 1 niveau, 5 au plus)
 export const TOURNE = 120, PAR_NIV = 4, NIVAT = 5, POCHE = 12, ATEL = {
   forge: { nom: 'La forge', court: 'Forge', effet: 'dégâts', tient: 8, niv: 2.5, u: ' %' }, blindage: { nom: 'Le blindage', court: 'Blindage', effet: 'armure et protection', tient: 14, niv: 5, u: '' },

@@ -3,6 +3,22 @@
 Décidé avec Hugo en vocal le 22 décembre 2026. Ce document fait foi pendant la construction.
 Marques : **[V]** validé par Hugo · **[P]** proposé par Claude, à juger en jouant.
 
+## 23 décembre : ce que Hugo a dit après ses premières parties, et ce qui a changé
+Ses retours : images d'objets jamais dans le bon sens ; dans le sol avec l'ascenseur et l'échelle ; assez brouillon, on ne comprend pas ce qu'on doit faire ; les deux jungles s'ennuient (lanternes allumées puis plus rien, fouille sans effet pour l'équipe) ; pas assez de jeu de vision, surtout sous le pont ; zones à capturer jamais vues ; la partie gauche est morte.
+- [V] **Tout s'use.** Une lampe brûle 80 s, 150 s avec de l'huile. Un atelier tourne 2 min, il faut revenir dans le cercle pour le remonter.
+- [V] **Les deux jungles dépendent l'une de l'autre.** Le fouilleur trouve l'huile des lampes du grimpeur ; le grimpeur éclaire le terrain du fouilleur.
+- [V] **Un vrai jeu de vision.** La ville est sombre (15 m). Cinq lampes de plus, dont trois sous le pont. Les petites lanternes reviennent toutes seules (45 s pour les grimpeurs et les supports, 80 s pour les autres) ; l'ennemi peut les trouver et les casser. Celui qui éclaire est prévenu et payé quand un ennemi passe dans sa lumière.
+- [V] **Objectifs à heure fixe, un coup à gauche, un coup à droite** : le rouage tombe toutes les 3 minutes, annoncé 30 s avant.
+- [V] **Première partie guidée** : visite de la ville une seule fois, puis les leçons de chaque rôle une fois par rôle. « Comment jouer » sur l'accueil pour la refaire.
+- [V] **Tout se voit** : ateliers et lampes sur le plan, bonus de l'équipe en haut à gauche, prochain rendez-vous avec son compte à rebours.
+- [P] **Pièces** : fouiller et battre des automates donne des pièces. On les dépose dans un atelier : 4 pièces = 1 niveau (5 au plus), un bonus pour les cinq jusqu'à la fin.
+- [P] **Automates** dans la ville haute : huit petits groupes, retour après 75 à 95 s.
+- [P] **Embuscade** : un grimpeur ou un fouilleur qui surgit du noir fait plus mal et ralentit, toutes les 10 s.
+- [P] **« À faire »** : une seule consigne à la fois, selon le rôle, avec un repère dans la ville. Grande carte en touchant le plan (touche M).
+- [P] **Tyroliennes** : pont ↔ toits, et du pont vers la ville haute.
+- Ascenseurs et échelles : le perso suit un vrai chemin, dans la cabine ou contre la façade, dehors. Un garde-fou le ressort d'un mur ou du sol.
+- Images d'objets : ce qui est long pointe en haut à droite, ce qui a un avant regarde à droite, lumière en haut à gauche, un fond par famille (`tools/objets.py`).
+
 ## Ce qui change et pourquoi
 Son retour : partie trop longue et répétitive, objets pas intéressants, n'importe quel perso va n'importe où, animations sans logique.
 - [V] 5 contre 5, vrais rôles, carte en hauteur, brouillard de guerre, objets à étages, objectifs qui rythment, aucune fin automatique.
@@ -48,12 +64,12 @@ Repère : x de gauche (Bleus) à droite (Rouges), z vers le sud, y la hauteur.
 - [P] Une quête par rôle, avec une récompense nette vers 10 minutes.
 
 ## Les objectifs
-- [V] **Lanternes** sur les toits : allumées, elles chassent le brouillard. On peut voler celle d'en face : le porteur brille et doit la ramener chez lui.
-- [V] **Ateliers** : zones à capturer en restant dedans. Chacun donne une stat à toute l'équipe. On peut aller prendre ceux d'en face.
+- [V] **Onze lampes** : six sur les toits, trois sous le pont, deux dans la rue. Allumées, elles chassent le brouillard, puis s'éteignent. On peut voler celle d'un toit d'en face : le porteur brille et doit la ramener chez lui.
+- [V] **Ateliers** : zones à capturer en restant dedans. Forge +8 % de dégâts, blindage +14 d'armures, distillerie +150 de vie, horlogerie +12 de hâte, pour les cinq, tant qu'ils tournent. On peut aller prendre ceux d'en face.
 - [V] **Le Bibliothécaire** (dès 4 min, puis toutes les 3 min 30) : le tuer lâche un grimoire. On copie un sort d'un ennemi qu'on a tué ou aidé à tuer. Un sort copié par joueur et par partie. Il apparaît un peu plus près de l'équipe en retard.
 - [V] **Le Colosse d'horlogerie** (12 min) : débloque le quatrième étage d'objets. Les clés trouvées par le fouilleur aident son équipe à le tuer.
 - [V] **La Larme de Lune** (18 min) : encore plus fort, elle permet de finir.
-- [P] **Le rouage** (dès 6 min) : colis à porter jusqu'à son horloge. Recule les aiguilles, donne des sous.
+- [V] **Le rouage** (3 min, puis toutes les 3 min) : un colis à porter jusqu'à son horloge. Recule les aiguilles de 26 minutes, donne des sous. Une fois à gauche, une fois à droite.
 
 ## Les objets
 - [V] Six places. Trois étages : composants, assemblages avec un petit passif, objets finaux avec passif ou actif. Quatrième étage après le Colosse.

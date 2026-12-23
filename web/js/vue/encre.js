@@ -131,13 +131,21 @@ void main(){
   #endif
   vec3 N=normalize(vN); if(!gl_FrontFacing) N=-N; vec4 k=vC;
   #ifdef CARTE
-  vec4 tx=texture2D(tCarte,vU); k.rgb*=tx.rgb;
+  vec4 tx=texture2D(tCarte,vU);
+  #ifndef TUILE
+  tx.rgb=pow(tx.rgb,vec3(.8))*1.05; { float g_=dot(tx.rgb,vec3(.33)); tx.rgb=max(vec3(0.),mix(vec3(g_),tx.rgb,1.14)); }
+  #endif
+  k.rgb*=tx.rgb;
   #endif
   #ifdef TUILE
   float em=smoothstep(.62,.9,tx.a), mur=smoothstep(.45,.3,tx.a); k.a=.5;
   #endif
   vec3 alb=k.rgb*uTeinte; float id=k.a;
-  if(uCos>.5&&id>.395){ float l=dot(k.rgb,vec3(.32,.52,.16)), mx=max(k.r,max(k.g,k.b)), mn=min(k.r,min(k.g,k.b)); float v=clamp(l*.75+mx*.35-(mx-mn)*.08-(1.-smoothstep(.12,.3,mx-mn))*smoothstep(.66,.84,l)*.6,0.,1.); vec3 q=uCos<1.5?mix(mix(vec3(.05,.05,.16),vec3(.2,.24,.62),smoothstep(.05,.5,v)),vec3(.82,.88,1.),smoothstep(.55,.95,v)):uCos<2.5?mix(mix(vec3(.14,.02,.05),vec3(.62,.05,.1),smoothstep(.05,.42,v)),vec3(1.,.76,.28),smoothstep(.5,.85,v)):mix(mix(vec3(.2,.17,.38),vec3(.62,.6,.86),smoothstep(.05,.5,v)),vec3(1.,.97,.84),smoothstep(.45,.85,v)); alb=mix(k.rgb,q,.9)*uTeinte; }
+  if(uCos>.5&&id>.395){ float l=dot(k.rgb,vec3(.32,.52,.16)), mx=max(k.r,max(k.g,k.b)), mn=min(k.r,min(k.g,k.b)); float v=clamp(l*.75+mx*.35-(mx-mn)*.08-(1.-smoothstep(.12,.3,mx-mn))*smoothstep(.66,.84,l)*.6,0.,1.); vec3 q=uCos<1.5?mix(mix(vec3(.05,.05,.16),vec3(.2,.24,.62),smoothstep(.05,.5,v)),vec3(.82,.88,1.),smoothstep(.55,.95,v)):uCos<2.5?mix(mix(vec3(.14,.02,.05),vec3(.62,.05,.1),smoothstep(.05,.42,v)),vec3(1.,.76,.28),smoothstep(.5,.85,v)):mix(mix(vec3(.2,.17,.38),vec3(.62,.6,.86),smoothstep(.05,.5,v)),vec3(1.,.97,.84),smoothstep(.45,.85,v)); float gd=.9;
+  #ifdef CARTE
+  { vec3 t=tx.rgb; float M=max(t.r,max(t.g,t.b)), m2=min(t.r,min(t.g,t.b)), S=(M-m2)/max(M,.01), H=(t.g-t.b)/max(M-m2,.01); float peau=step(t.b,t.g)*step(t.g,t.r)*smoothstep(.12,.2,H)*smoothstep(.78,.66,H)*smoothstep(.18,.28,S)*smoothstep(.80,.66,S)*smoothstep(.12,.22,M); gd*=1.-peau; }
+  #endif
+  alb=mix(k.rgb,q,gd)*uTeinte; }
   #ifdef INST
   #ifdef TUILE
   float tei=mur;

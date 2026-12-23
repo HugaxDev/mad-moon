@@ -2,9 +2,9 @@
 import { Partie, DT } from '../r3/partie.js'; import { Photographe, bilan, intime } from '../r3/photo.js';
 const capV = c => Math.PI / 2 - c; // l'écran compte les angles depuis +z, les règles depuis +x
 export class Local {
-  constructor({ equipes, graine, moi = 0 }) { this.S = new Partie({ equipes, graine }); this.h = this.S.heros[moi]; this.P = new Photographe(this.h.eq); this.acc = 0; this.local = true; this.ping = 0; this.vitesse = 1; }
+  constructor({ equipes, graine, moi = 0 }) { this.S = new Partie({ equipes, graine }); this.h = this.S.heros[moi]; this.P = new Photographe(this.h.eq); this.acc = 0; this.n = 0; this.local = true; this.ping = 0; this.vitesse = 1; }
   depart() { return { p: this.P.complet(this.S), moi: this.h.id }; }
-  pas(dt, V) { if (this.pause) return this.S.t - DT; this.acc += Math.min(.1, dt) * this.vitesse; while (this.acc >= DT) { this.acc -= DT; this.S.avance(); const E = this.S.evs.splice(0), p = this.P.photo(this.S); p.m = intime(this.S, this.h); V.recoit(p, [...this.P.filtre(this.S, E), ...this.P.prives(E, this.h.id)]); this.surIntime?.(p.m); if (this.S.fini && !this.bil) { this.bil = bilan(this.S); this.fin?.(this.bil); } } return this.S.t - DT + this.acc; }
+  pas(dt, V) { if (this.pause && this.n > 6) return this.S.t - DT + this.acc; this.acc += Math.min(.1, dt) * this.vitesse; while (this.acc >= DT) { this.acc -= DT; this.n++; this.S.avance(); const E = this.S.evs.splice(0), p = this.P.photo(this.S); p.m = intime(this.S, this.h); V.recoit(p, [...this.P.filtre(this.S, E), ...this.P.prives(E, this.h.id)]); this.surIntime?.(p.m); if (this.S.fini && !this.bil) { this.bil = bilan(this.S); this.fin?.(this.bil); } } return this.S.t - DT + this.acc; }
   get recent() { return this.S.t + this.acc; }
   cmd(c) { Object.assign(this.h.cmd, { ...c, cap: c.cap === null ? null : capV(c.cap) }); }
   lance(s, x, z, y) { this.S.lance(this.h, s, x, z, y); }

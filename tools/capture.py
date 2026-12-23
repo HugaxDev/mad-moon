@@ -14,5 +14,5 @@ if __name__=='__main__':
         g.on('console',lambda m: print('[console]',m.type,m.text[:1800]) if 'GPU stall' not in m.text and 'GL Driver' not in m.text else None); g.on('pageerror',lambda e: print('[erreur]',str(e)[:900]))
         g.goto(f'http://127.0.0.1:{port}/{page_}'); g.wait_for_function('window.pret===1',timeout=120000)
         for i,x in enumerate(js):
-            t=time.time(); r=g.evaluate(x); print(i,r,round(time.time()-t,1),'s'); g.screenshot(path=sortie.replace('.png',f'_{i}.jpg'),type='jpeg',quality=88,timeout=120000)
+            t=time.time(); r=g.evaluate(x); print(i,r,round(time.time()-t,1),'s'); g.screenshot(path=sortie.replace('.png',f'_{i}.png'),timeout=120000) if os.environ.get('PNG') else g.screenshot(path=sortie.replace('.png',f'_{i}.jpg'),type='jpeg',quality=88,timeout=120000)
         b.close()

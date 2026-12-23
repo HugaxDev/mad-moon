@@ -48,7 +48,7 @@ export class Troupe {
     else if (type === 't') { a.mesh = this.met(this.geo.tour, { equipe: this.couleur(eq), occulte: true }); a.haut = 7; } else if (type === 'a') { a.mesh = this.met(this.geo[genre === 'rue' ? 'acces_porte' : 'acces_cadran'], { equipe: this.couleur(eq), occulte: true }); a.haut = 6.4; } else if (type === 'o') a.haut = 12;
     return a;
   }
-  arme(c, mage) { const L = ARMES[mage]; if (L) L.forEach(([os], i) => c.tient(arme(mage, i), os)); if (mage === 'oriax') { c.orbite = [0, 1, 2].map(i => { const m = new THREE.Mesh(this.geo[i % 2 ? 'gravat1' : 'gravat2'], c.mat); m.castShadow = true; m.scale.setScalar(.34 - i * .05); c.g.add(m); return m; }); } }
+  arme(c, mage) { const L = ARMES[mage]; if (L) L.forEach(([os], i) => c.tient(arme(mage, i), os)); if (mage === 'oriax') { c.orbite = [0, 1, 2].map(i => { const m = new THREE.Mesh(this.geo[i % 2 ? 'gravat1' : 'gravat2'], c.matA); m.castShadow = true; m.scale.setScalar(.34 - i * .05); c.g.add(m); return m; }); } }
   met(geo, o) { const m = new THREE.Mesh(geo, encre({ rim: .3, ...o })); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; this.scene.add(m); return m; }
   enleve(id) { const a = this.par.get(id); if (!a) return; this.par.delete(id); if (a.corps) a.corps.libere(); if (a.mesh) { a.mesh.removeFromParent(); a.mesh.material.dispose(); } a.parti = 1; }
   // --- photo reçue

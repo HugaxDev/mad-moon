@@ -22,9 +22,14 @@ def charge(nom,cfg):
     h=bpy.context.view_layer.objects.active; bpy.ops.object.parent_clear(type='CLEAR_KEEP_TRANSFORM'); bpy.ops.object.transform_apply(location=True,rotation=True,scale=True); h.name='haut'
     for o in list(bpy.context.scene.objects):
         if o is not h: bpy.data.objects.remove(o)
-    V=lis(h); a=math.radians(cfg.get('tour',0)); R=np.array([[math.cos(a),-math.sin(a),0],[math.sin(a),math.cos(a),0],[0,0,1]]); V=V@R.T; lo,hi=np.percentile(V,.02,0),np.percentile(V,99.98,0); H=1.78; k=H/(hi[2]-lo[2]); V-=[(lo[0]+hi[0])/2,(lo[1]+hi[1])/2,lo[2]]; V*=k; h.data.vertices.foreach_set('co',V.ravel()); h.data.update(); return h,V
+    V=lis(h); a=math.radians(cfg.get('tour',0)); R=np.array([[math.cos(a),-math.sin(a),0],[math.sin(a),math.cos(a),0],[0,0,1]]); V=V@R.T; lo,hi=np.percentile(V,.02,0),np.percentile(V,99.98,0); H=1.78; k=H/(hi[2]-lo[2]); V-=[(lo[0]+hi[0])/2,(lo[1]+hi[1])/2,lo[2]]; V*=k; 
+    if 'cloche' in cfg: # resserre le haut : [y0, y1, rayon gardé, facteur en largeur, facteur en hauteur]
+        y0,y1,r0,kr,ky=cfg['cloche']; G=vers_y(V)/H; w=np.clip((G[:,1]-y0)/(y1-y0),0,1); w=w*w*(3-2*w); ra=np.hypot(G[:,0],G[:,2])+1e-9; k_=np.where(ra>r0,(r0+(ra-r0)*kr)/ra,1); k_=1+(k_-1)*w; G[:,0]*=k_; G[:,2]*=k_; G[:,1]=np.where(G[:,1]>y1,y1+(G[:,1]-y1)*ky,G[:,1]); V=vers_z(G*H)
+    for bo,sauf,c,k_ in cfg.get('retaille',[]): # une partie trop grosse : [boîte], [sauf boîte], centre, facteur (fractions de hauteur, repère du jeu)
+        G=vers_y(V)/H; dans=lambda b: (G[:,0]>b[0])&(G[:,0]<b[1])&(G[:,1]>b[2])&(G[:,1]<b[3])&(G[:,2]>b[4])&(G[:,2]<b[5]); i=dans(bo)&~dans(sauf); G[i]=np.array(c)+(G[i]-c)*k_; V=vers_z(G*H)
+    h.data.vertices.foreach_set('co',V.ravel()); h.data.update(); return h,V
 def squelette(nom,cfg,V): # V en repère du jeu
-    H=1.78; r={k:np.array(v,float)*H for k,v in cfg.items() if isinstance(v,list) and len(v)==2}; p=Perso(nom,taille=cfg.get('taille',1.))
+    H=1.78; r={k:np.array(v,float)*H for k,v in cfg.items() if isinstance(v,list) and len(v)==2 and not isinstance(v[0],list)}; p=Perso(nom,taille=cfg.get('taille',1.))
     def z(x,y,ray=.05,defaut=0.): # milieu de la matière à cet endroit
         m=(np.abs(V[:,0]-x)<ray)&(np.abs(V[:,1]-y)<ray)
         if m.sum()<8: return defaut
@@ -84,31 +89,42 @@ def reporte(Q,X,W,k=6):
     d,i=cKDTree(X).query(Q,k=k); w=1/(d**2+1e-6); w/=w.sum(1,keepdims=True); return np.einsum('nk,nkb->nb',w,W[i])
 def corrige(Q,W,p,cfg): # zones rigides données à la main : [x0,x1,y0,y1,z0,z1,os,fondu] en fractions de hauteur
     H=1.78
+    j=OS.index('Head'); y=(Q[:,1]-p.J['Head'][1]-.02)/.05; c=np.clip(y,0,1)*(np.abs(Q[:,0])<cfg.get('ltete',.2)*H); 
+    if not cfg.get('teteLibre'): W=W*(1-c[:,None]); W[:,j]+=c
     for x0,x1,y0,y1,z0,z1,os_,f in cfg.get('zones',[]):
         q=Q/H; f=max(f,1e-4); a=np.ones(len(Q))
         for i,(lo,hi) in enumerate(((x0,x1),(y0,y1),(z0,z1))): a*=np.clip((q[:,i]-lo)/f+.5,0,1)*np.clip((hi-q[:,i])/f+.5,0,1)
         T=np.zeros(W.shape[1]); T[OS.index(os_)]=1; W=W*(1-a[:,None])+T*a[:,None]
-    j=OS.index('Head'); y=(Q[:,1]-p.J['Head'][1]-.02)/.05; c=np.clip(y,0,1)*(np.abs(Q[:,0])<cfg.get('ltete',.2)*H); 
-    if not cfg.get('teteLibre'): W=W*(1-c[:,None]); W[:,j]+=c
     return W/W.sum(1,keepdims=True)
-def allege(h,n):
-    bpy.ops.object.select_all(action='DESELECT'); b=h.copy(); b.data=h.data.copy(); bpy.context.collection.objects.link(b); b.name='bas'; bpy.context.view_layer.objects.active=b; b.select_set(True); b.data.materials.clear()
-    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.remove_doubles(threshold=.0004); bpy.ops.object.mode_set(mode='OBJECT')
-    while len(b.data.uv_layers): b.data.uv_layers.remove(b.data.uv_layers[0])
-    m=b.modifiers.new('t','TRIANGULATE'); bpy.ops.object.modifier_apply(modifier='t'); t=len(b.data.polygons); m=b.modifiers.new('d','DECIMATE'); m.ratio=min(1,n/t); m.use_collapse_triangulate=True; bpy.ops.object.modifier_apply(modifier='d')
-    import bmesh; bm=bmesh.new(); bm.from_mesh(b.data) # miettes flottantes
-    vu=set(); L=[]
-    for f in bm.faces:
-        if f in vu: continue
-        pile=[f]; vu.add(f); c=[f]
-        while pile:
-            g=pile.pop()
-            for e in g.edges:
-                for q in e.link_faces:
-                    if q not in vu: vu.add(q); pile.append(q); c.append(q)
-        L.append(c)
-    mort=[f for c in L if len(c)<8 and sum(f.calc_area() for f in c)<.0006 for f in c]; bmesh.ops.delete(bm,geom=mort,context='FACES'); bm.to_mesh(b.data); bm.free(); print('  ',t,'->',len(b.data.polygons),'tri,',len(L),'morceaux,',len(mort),'ôtés')
-    bpy.ops.object.shade_smooth(); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=math.radians(62),island_margin=.004,area_weight=.3); bpy.ops.uv.pack_islands(margin=.004,rotate=True); bpy.ops.object.mode_set(mode='OBJECT'); return b
+def dehors(P,F,nd=64): # les faces qu'on peut voir de l'extérieur
+    import trimesh
+    from trimesh.ray.ray_pyembree import RayMeshIntersector as R
+    m=trimesh.Trimesh(P,F,process=False); r=R(m,scale_to_box=False); C=P[F].mean(1); N=np.cross(P[F[:,1]]-P[F[:,0]],P[F[:,2]]-P[F[:,0]]); N/=np.linalg.norm(N,axis=1,keepdims=True)+1e-12; vu=np.zeros(len(F),int); k=np.arange(nd)+.5; ph=np.arccos(1-2*k/nd); th=np.pi*(1+5**.5)*k
+    for d in np.stack([np.cos(th)*np.sin(ph),np.sin(th)*np.sin(ph),np.cos(ph)],1):
+        i=np.nonzero((np.abs(N@d)>.05)&(vu<2))[0]; s=np.sign(N[i]@d)[:,None]
+        if len(i): i=i[s[:,0]>0]; vu[i]+=~r.intersects_any(C[i]+N[i]*6e-4+d*2e-4,np.repeat(d[None],len(i),0))
+    return vu>0
+def soude(P,F,e=2e-5):
+    q=np.round(P/e).astype(np.int64); _,i,inv=np.unique(q,axis=0,return_index=True,return_inverse=True); inv=inv.ravel(); F=inv[F]; P=P[i]; F=F[(F[:,0]!=F[:,1])&(F[:,1]!=F[:,2])&(F[:,0]!=F[:,2])]; _,k=np.unique(np.sort(F,1),axis=0,return_index=True); return P,F[np.sort(k)]
+def composantes(P,F):
+    from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
+    E=np.concatenate([F[:,:2],F[:,1:]]); return connected_components(coo_matrix((np.ones(len(E)),(E[:,0],E[:,1])),(len(P),len(P))),False)[1]
+def aire(P,F): return np.linalg.norm(np.cross(P[F[:,1]]-P[F[:,0]],P[F[:,2]]-P[F[:,0]]),axis=1)/2
+def range_(P,F): u,i=np.unique(F,return_inverse=True); return P[u],i.reshape(-1,3)
+def allege(h,n,ytete=None):
+    import fast_simplification as fs,xatlas
+    m=h.data; m.calc_loop_triangles(); P=lis(h); F=np.empty(len(m.loop_triangles)*3,'i4'); m.loop_triangles.foreach_get('vertices',F); F=F.reshape(-1,3); t=len(F); P,F=soude(P,F)
+    v=dehors(P,F); G=np.zeros(len(P)); np.add.at(G,F[v].ravel(),1); v=v|(G[F]>0).all(1); F=F[v]; P,F=range_(P,F); c=composantes(P,F); A=np.bincount(c[F[:,0]],aire(P,F)); F=F[A[c[F[:,0]]]>.0012]; P,F=range_(P,F); print('  ',t,'faces, visibles',len(F))
+    # on arrondit un peu avant d'alléger : les stries ne mangent plus de triangles
+    for agg in (5,6,7,8,9,10):
+        p,f=fs.simplify(P.astype('f4'),F.astype('i4'),target_count=n,agg=agg); p,f=soude(p,f,1e-5)
+        if len(f)<n*1.12: break
+    c=composantes(p,f); A=np.bincount(c[f[:,0]],aire(p,f)); f=f[A[c[f[:,0]]]>.0012]; p,f=range_(p,f); print('   allégé',len(f),'agg',agg,'morceaux',len(np.unique(c)))
+    # normales lues sur le modèle fin
+    from scipy.spatial import cKDTree
+    Nf=np.cross(P[F[:,1]]-P[F[:,0]],P[F[:,2]]-P[F[:,0]]); C=P[F].mean(1); nl=np.cross(p[f[:,1]]-p[f[:,0]],p[f[:,2]]-p[f[:,0]]); nv=np.zeros_like(p); [np.add.at(nv,f[:,i],nl) for i in range(3)]; nv/=np.linalg.norm(nv,axis=1,keepdims=True)+1e-12; d,i=cKDTree(C).query(p,k=48,distance_upper_bound=.03); ok=i<len(C); i=np.where(ok,i,0); w=ok*np.exp(-(np.where(ok,d,1)/.013)**2)*(np.einsum('nki,ni->nk',Nf[i],nv)>0); ns=np.einsum('nk,nki->ni',w,Nf[i])+nv*1e-7; ns/=np.linalg.norm(ns,axis=1,keepdims=True)+1e-12; ns=np.where((ns*nv).sum(1,keepdims=True)>.25,ns,nv)
+    at=xatlas.Atlas(); g=1+.75*np.clip(((p[:,2]-ytete)/.05 if ytete else np.zeros(len(p)))+.5,0,1); at.add_mesh((p*g[:,None]).astype('f4'),f.astype('u4'),ns.astype('f4')); co=xatlas.ChartOptions(); co.max_iterations=3; co.normal_deviation_weight=1.2; po=xatlas.PackOptions(); po.padding=3; po.resolution=1024; po.bruteForce=False; po.rotate_charts=True; at.generate(co,po); vm,idx,uv=at[0]; print('   îlots',at.chart_count,'remplissage',round(float(at.utilization),2),'sommets',len(vm))
+    x=bpy.data.meshes.new('bas'); x.from_pydata(p.tolist(),[],f.tolist()); b=bpy.data.objects.new('bas',x); bpy.context.collection.objects.link(b); L=x.uv_layers.new(name='u'); L.data.foreach_set('uv',uv[idx.ravel()].astype('f4').ravel()); bpy.ops.object.select_all(action='DESELECT'); b.select_set(True); bpy.context.view_layer.objects.active=b; bpy.ops.object.shade_smooth(); b['n']=ns.ravel().tolist(); return b
 def cuit(h,b,nom,cote=1024):
     S=bpy.context.scene; S.render.engine='CYCLES'; S.cycles.device='CPU'; S.cycles.samples=4; S.cycles.use_denoising=False
     for m in h.data.materials: # la couleur seule, sans lumière
@@ -119,14 +135,33 @@ def cuit(h,b,nom,cote=1024):
     im=bpy.data.images.new('cuite',cote,cote,alpha=False); im.generated_color=(.3,.25,.3,1); m=bpy.data.materials.new('bas'); m.use_nodes=True; t=m.node_tree.nodes.new('ShaderNodeTexImage'); t.image=im; m.node_tree.nodes.active=t; b.data.materials.append(m)
     bpy.ops.object.select_all(action='DESELECT'); h.select_set(True); b.select_set(True); bpy.context.view_layer.objects.active=b
     bpy.ops.object.bake(type='EMIT',use_selected_to_active=True,cage_extrusion=.02,max_ray_distance=.06,margin=10,margin_type='EXTEND'); a=np.empty(cote*cote*4,'f4'); im.pixels.foreach_get(a); a=a.reshape(cote,cote,4)[::-1,:,:3]
-    s=np.where(a<=.0031308,a*12.92,1.055*np.maximum(a,1e-6)**(1/2.4)-.055) if im.colorspace_settings.name!='sRGB' else a; return np.clip(s,0,1)
-def tout(nom,n=9000):
-    cfg=json.load(open(D+'reperes.json'))[nom]; h,V=charge(nom,cfg); print(nom,len(h.data.vertices),'sommets',len(h.data.polygons),'faces'); p=squelette(nom,cfg,vers_y(V)); X,W=poids(h,p,cfg); b=allege(h,cfg.get('tri',n)); tex=cuit(h,b,nom)
-    m=b.data; m.calc_loop_triangles(); nl=len(m.loops); Q=vers_y(lis(b)); U=np.empty(nl*2); m.uv_layers[0].data.foreach_get('uv',U); U=U.reshape(-1,2); Nn=np.empty(nl*3); m.corner_normals.foreach_get('vector',Nn); Nn=vers_y(Nn.reshape(-1,3)); lv=np.empty(nl,int); m.loops.foreach_get('vertex_index',lv); tl=np.array([t.loops for t in m.loop_triangles])
+    s=np.where(a<=.0031308,a*12.92,1.055*np.maximum(a,1e-6)**(1/2.4)-.055) if im.colorspace_settings.name!='sRGB' else a; s=np.clip(s,0,1); f=D+nom+'_teinte.npy'
+    if os.path.exists(f):
+        from teinte import applique
+        s=applique(s.astype(float),np.load(f))
+    return s
+def illumine(b,tex,cfg): # repeint les sources de lumière : couleur vive, cœur presque blanc
+    L=cfg.get('lueurs',[]); C=len(tex)
+    if not L: return tex
+    P=vers_y(lis(b))/1.78; m=b.data; m.calc_loop_triangles(); U=np.empty(len(m.loops)*2); m.uv_layers[0].data.foreach_get('uv',U); U=U.reshape(-1,2)
+    for x,y,ray,c in L:
+        col=np.array([int(c[i:i+2],16)/255 for i in(1,3,5)]); pr=np.hypot(P[:,0]-x,P[:,1]-y)<ray*2.2; zz=np.percentile(P[pr,2],60)-.02 if pr.any() else 9
+        for t in m.loop_triangles:
+            v=list(t.vertices)
+            if not pr[v].any() or P[v,2].max()<zz: continue
+            u=U[list(t.loops)]*C; u[:,1]=C-u[:,1]; x0,y0=np.floor(u.min(0)).astype(int)-1; x1,y1=np.ceil(u.max(0)).astype(int)+2; X,Y=np.meshgrid(np.arange(max(0,x0),min(C,x1)),np.arange(max(0,y0),min(C,y1))); T=np.array([u[1]-u[0],u[2]-u[0]]).T
+            if abs(np.linalg.det(T))<1e-6: continue
+            q=np.linalg.inv(T)@np.stack([X.ravel()+.5-u[0,0],Y.ravel()+.5-u[0,1]]); w=np.stack([1-q[0]-q[1],q[0],q[1]],1); ok=(w>-.08).all(1); p3=w[ok]@P[v]; d=np.hypot(p3[:,0]-x,p3[:,1]-y)/ray; k=np.clip((1.04-d)/.1,0,1)[:,None]; yy,xx=Y.ravel()[ok],X.ravel()[ok]; coeur=np.clip(1-d*1.5,0,1)[:,None]; tex[yy,xx]=tex[yy,xx]*(1-k)+k*np.clip(col+(1-col)*coeur*.75,0,1)
+    return tex
+def tout(nom,n=11000):
+    cfg=json.load(open(D+'reperes.json'))[nom]; h,V=charge(nom,cfg); print(nom,len(h.data.vertices),'sommets',len(h.data.polygons),'faces'); p=squelette(nom,cfg,vers_y(V)); X,W=poids(h,p,cfg); b=allege(h,cfg.get('tri',n),cfg['tete'][1]*1.78); tex=cuit(h,b,nom); tex=illumine(b,tex,cfg)
+    m=b.data; m.calc_loop_triangles(); nl=len(m.loops); Q=vers_y(lis(b)); U=np.empty(nl*2); m.uv_layers[0].data.foreach_get('uv',U); U=U.reshape(-1,2); lv=np.empty(nl,int); m.loops.foreach_get('vertex_index',lv); Nn=vers_y(np.array(b['n'][:]).reshape(-1,3))[lv]; tl=np.array([t.loops for t in m.loop_triangles])
+    brille=np.zeros(len(Q),bool); zf=np.median(Q[:,2])
+    for x,y,ray,_ in cfg.get('lueurs',[]): k=np.hypot(Q[:,0]/1.78-x,Q[:,1]/1.78-y)<ray*1.02; brille|=k&(Q[:,2]>(np.percentile(Q[k,2],60)-.03 if k.any() else 9))
     Wq=corrige(Q,reporte(Q,X,W),p,cfg); I=np.argsort(-Wq,1)[:,:4]; w4=np.take_along_axis(Wq,I,1); w4/=w4.sum(1,keepdims=True)
     # numéro de zone pour l'encre : un trait là où deux membres se croisent
     Z={'Head':.44,'neck_01':.42,'hand':.52,'lowerarm':.5,'upperarm':.48,'clavicle':.46,'spine_03':.46,'spine_02':.46,'spine_01':.46,'pelvis':.55,'thigh':.57,'calf':.59,'foot':.62,'ball':.62}; zid=np.array([Z.get(o,Z.get(o[:-2],.46))+(.015 if o.endswith('_r') else 0) for o in OS]); idv=zid[I[:,0]]
-    from PIL import Image; Image.fromarray((tex*255+.5).astype('u1')).save(D+nom+'.png'); np.savez_compressed(D+nom+'.npz',P=Q[lv],N=Nn,U=U,T=tl,I=I[lv],W=w4[lv],Z=idv[lv],J=np.array([p.J[b] for b in OS]),M=np.array([p.M[b] for b in OS]),t=np.array([p.t[b] for b in OS]),taille=p.taille); print(nom,'fini',len(tl),'tri')
+    from PIL import Image; Image.fromarray((tex*255+.5).astype('u1')).save(D+nom+'.png'); np.savez_compressed(D+nom+'.npz',P=Q[lv],N=Nn,U=U,T=tl,I=I[lv],W=w4[lv],Z=np.where(brille,1.,idv)[lv],J=np.array([p.J[b] for b in OS]),M=np.array([p.M[b] for b in OS]),t=np.array([p.t[b] for b in OS]),taille=p.taille); print(nom,'fini',len(tl),'tri')
 if __name__=='__main__':
     for n in sys.argv[1:]:
         try: tout(n)

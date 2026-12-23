@@ -3,7 +3,7 @@ import * as THREE from '../../vendor/three.module.min.js';
 import { encre } from './encre.js'; import { Z } from './effets.js';
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _e = new THREE.Euler(), rnd = Math.random;
 const h2 = n => { const x = Math.sin(n * 127.1) * 43758.5; return x - Math.floor(x); };
-const hex = c => { const n = parseInt(c.slice(1), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
+const hex = c => { if (typeof c !== 'string') return c; const n = parseInt(c.slice(1), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
 // assemble des formes : [géométrie, couleur|f(x,y,z), alpha, transformation]
 export function geo(parts) {
   const P = [], N = [], K = []; for (const [g0, c, a = .5, t = {}] of parts) { let g = g0.index ? g0.toNonIndexed() : g0.clone(); if (t.f) { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const q = t.f(p.getX(i), p.getY(i), p.getZ(i)); p.setXYZ(i, ...q); } g.computeVertexNormals(); } if (t.plat) { g.deleteAttribute('normal'); g.computeVertexNormals(); } g.applyMatrix4(_m.compose(_p.set(t.x || 0, t.y || 0, t.z || 0), _q.setFromEuler(_e.set(t.rx || 0, t.ry || 0, t.rz || 0)), _s.set(t.sx ?? t.s ?? 1, t.sy ?? t.s ?? 1, t.sz ?? t.s ?? 1))); const p = g.attributes.position, n = g.attributes.normal; for (let i = 0; i < p.count; i++) { P.push(p.getX(i), p.getY(i), p.getZ(i)); N.push(n.getX(i), n.getY(i), n.getZ(i)); const k = typeof c === 'function' ? c(p.getX(i), p.getY(i), p.getZ(i), Math.floor(i / 3)) : hex(c); K.push(k[0], k[1], k[2], k[3] ?? a); } }

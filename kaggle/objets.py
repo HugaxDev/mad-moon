@@ -79,12 +79,11 @@ if __name__=='__main__':
     T0=time.time(); OUT='/kaggle/working' if os.path.isdir('/kaggle/working') else os.getcwd(); os.chdir(OUT); os.makedirs('obj',exist_ok=True)
     r=subprocess.run(f'nvidia-smi -L; {sys.executable} -m pip install -q -U "diffusers>=0.39" "transformers>=4.57" accelerate kornia timm einops',shell=True,capture_output=True,text=True); print(r.stdout[-500:],r.stderr[-500:],flush=True)
     import torch,numpy as np; from PIL import Image; from diffusers import ZImagePipeline
-    n=torch.cuda.device_count(); d2=f'cuda:{n-1}'; pipe=ZImagePipeline.from_pretrained('Tongyi-MAI/Z-Image-Turbo',torch_dtype=torch.bfloat16,low_cpu_mem_usage=True); print('modèle',round(time.time()-T0),flush=True); K=list(OB); E={}
-    pipe.text_encoder.to(d2)
+    n=torch.cuda.device_count(); d2=f'cuda:{n-1}'; M='Tongyi-MAI/Z-Image-Turbo'; K=list(OB); E={}; te=ZImagePipeline.from_pretrained(M,transformer=None,vae=None,torch_dtype=torch.bfloat16,low_cpu_mem_usage=True); te.text_encoder.to(d2) # le texte d'abord, seul, puis le peintre : tient dans une petite machine
     with torch.no_grad():
         for k in K:
-            e=pipe.encode_prompt(prompt=STY(*OB[k]),device=d2,do_classifier_free_guidance=False); e=e[0] if isinstance(e,tuple) else e; E[k]=[x.to('cpu') for x in (e if isinstance(e,list) else [e])]
-    pipe.text_encoder=None; gc.collect(); torch.cuda.empty_cache(); print('textes',round(time.time()-T0),flush=True); pipe.transformer.to('cuda:0'); pipe.vae.to('cuda:0')
+            e=te.encode_prompt(prompt=STY(*OB[k]),device=d2,do_classifier_free_guidance=False); e=e[0] if isinstance(e,tuple) else e; E[k]=[x.to('cpu') for x in (e if isinstance(e,list) else [e])]
+    del te; gc.collect(); torch.cuda.empty_cache(); print('textes',round(time.time()-T0),flush=True); pipe=ZImagePipeline.from_pretrained(M,text_encoder=None,tokenizer=None,torch_dtype=torch.bfloat16,low_cpu_mem_usage=True).to('cuda:0'); pipe.set_progress_bar_config(disable=True); print('peintre',round(time.time()-T0),flush=True)
     from transformers import AutoModelForImageSegmentation; from torchvision import transforms as TR
     try: bi=AutoModelForImageSegmentation.from_pretrained('ZhengPeng7/BiRefNet',trust_remote_code=True).to(d2).float().eval()
     except Exception: traceback.print_exc(); bi=None

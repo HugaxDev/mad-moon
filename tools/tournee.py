@@ -16,7 +16,7 @@ if __name__=='__main__':
                 k=t[:300]; vus[k]=vus.get(k,0)+1
                 if vus[k]<2: print(mage,'[console]',m.type,t,flush=True)
             g.on('console',con); g.on('pageerror',lambda e,mage=mage: print(mage,'[erreur]',str(e)[:500],flush=True))
-            g.add_init_script(f"localStorage.setItem('mm',JSON.stringify({{mage:'{mage}',niv:2,q:0,nom:'Hugo',musique:0,sons:0,voix:false,auto:false}}));localStorage.setItem('mm-lecons3','1')")
+            g.add_init_script(f"localStorage.setItem('mm',JSON.stringify({{mage:'{mage}',niv:2,q:0,nom:'Hugo',musique:0,sons:0,voix:false,auto:false}}));localStorage.setItem('mm-visite','1');localStorage.setItem('mm-roles','tank,carry,pont,grimpeur,fouilleur')")
             g.goto(f'http://127.0.0.1:{port}/index.html'); g.wait_for_function('window.pret===1',timeout=180000); g.click('#solo'); g.click('#go'); g.wait_for_function('window.JEU&&document.querySelector("#rideau").classList.contains("ouvert")',timeout=240000); g.evaluate(AIDE)
             g.evaluate('H.bot=1;H.cmd.pos=null;J.M.cmd=()=>{}'); L=[]
             for i in range(60):

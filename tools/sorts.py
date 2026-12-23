@@ -23,7 +23,7 @@ if __name__=='__main__':
                 vus[t]=vus.get(t,0)+1
                 if vus[t]<2: print(mage,'[console]',m.type,t)
             g.on('console',con); g.on('pageerror',lambda e,mage=mage: print(mage,'[erreur]',str(e)[:500],(e.stack or '')[:600]))
-            g.add_init_script(f"localStorage.setItem('mm',JSON.stringify({{mage:'{mage}',niv:1,q:2,nom:'Hugo',musique:0,sons:0,voix:false,auto:false,autoNiv:false}}));localStorage.setItem('mm-lecons3','1')")
+            g.add_init_script(f"localStorage.setItem('mm',JSON.stringify({{mage:'{mage}',niv:1,q:2,nom:'Hugo',musique:0,sons:0,voix:false,auto:false,autoNiv:false}}));localStorage.setItem('mm-visite','1');localStorage.setItem('mm-roles','tank,carry,pont,grimpeur,fouilleur')")
             g.goto(f'http://127.0.0.1:{port}/index.html'); g.wait_for_function('window.pret===1',timeout=180000); g.click('#solo'); g.click('#go'); g.wait_for_function('window.JEU&&document.querySelector("#rideau").classList.contains("ouvert")',timeout=240000); g.evaluate(AIDE); g.evaluate(PREP)
             g.add_style_tag(content='#hud{display:none!important}')
             P=Image.new('RGB',(W*5,H*4)); d=ImageDraw.Draw(P)

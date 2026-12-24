@@ -120,7 +120,6 @@ varying vec4 vVie;
 uniform vec4 uCoupe; uniform float uCoupeK;
 #endif
 ${LUMIERE}
-float bayer(vec2 p){ p=floor(mod(p,4.)); float a=mod(p.x*2.+p.y*3.+floor(p.y*.5)*1.,4.); return fract(sin(dot(p,vec2(12.989,78.233)))*43758.5453); }
 void main(){
   #ifdef COUPE
   if(uCoupeK>0.){ vec2 q=abs(vP.xz-uCoupe.xy)-uCoupe.zw-1.9; if(max(q.x,q.y)<0.){ vec2 dc=normalize(uCam.xz-uHero.xz); float av=dot(vP.xz-uHero.xz,dc); float lim=7.+mix(13.,mix(2.7,.6,smoothstep(.7,1.5,av)),uCoupeK*uCoupeK*(3.-2.*uCoupeK)); if(vP.y>lim) discard;
@@ -156,7 +155,13 @@ void main(){
   float br=vI.x, gb=texture2D(tBruit,vP.xy*.13+vP.z*.11).a; float ch=smoothstep(gb*.8,gb*.8+.18,br); alb=mix(alb,vec3(.07,.05,.06),ch*.92); float brz=smoothstep(.0,.09,br-gb*.8+.03)*smoothstep(.16,.06,br-gb*.8+.03);
   #endif
   #ifdef OCCULTE
-  { vec3 a=uCam,b=uHero+vec3(0.,1.1,0.); vec3 ab=b-a; float t=clamp(dot(vP-a,ab)/dot(ab,ab),0.,1.); float d=length(vP-a-ab*t); float R=1.1+1.6*t; if(t<.94&&d<R&&bayer(gl_FragCoord.xy)>smoothstep(R*.45,R,d)) discard; if(length(vP-uCam)<1.6&&bayer(gl_FragCoord.xy)<.8) discard; }
+  { vec3 a=uCam,b=uHero+vec3(0.,1.1,0.); vec3 ab=b-a; float t=clamp(dot(vP-a,ab)/dot(ab,ab),0.,1.); float d=length(vP-a-ab*t); 
+  #if OCCULTE==2
+  if(t<.94&&d<.34+.3*t) discard;
+  #else
+  if(t<.94&&d<.7+.95*t||length(vP-uCam)<1.7) discard;
+  #endif
+  }
   #endif
   if(uEtat.w>0.&&texture2D(tBruit,vP.xy*.6+vP.z*.3).a<uEtat.w) discard;
   float om=getShadowMask();
@@ -188,7 +193,7 @@ void main(){
 
 const cache = {};
 export function encre(o = {}) {
-  const def = {}; if (o.inst) def.INST = 1; if (o.sbire) def.SBIRE = 1; if (o.carte) def.CARTE = 1; if (o.occulte) def.OCCULTE = 1; if (o.vent) def.VENT = 1; if (o.bete) def.BETE = 1; if (o.nage) def.NAGE = 1; if (o.equipe) def.EQUIPE = 1; if (o.lune) def.LUNE = 1; if (o.coupe) def.COUPE = 1; if (o.tuile) { def.TUILE = 1; def.CARTE = 1; }
+  const def = {}; if (o.inst) def.INST = 1; if (o.sbire) def.SBIRE = 1; if (o.carte) def.CARTE = 1; if (o.occulte) def.OCCULTE = +o.occulte; if (o.vent) def.VENT = 1; if (o.bete) def.BETE = 1; if (o.nage) def.NAGE = 1; if (o.equipe) def.EQUIPE = 1; if (o.lune) def.LUNE = 1; if (o.coupe) def.COUPE = 1; if (o.tuile) { def.TUILE = 1; def.CARTE = 1; }
   const m = new THREE.ShaderMaterial({ vertexShader: SOMMET, fragmentShader: FRAGMENT, defines: def, lights: true, vertexColors: o.vc !== false, side: o.double ? THREE.DoubleSide : THREE.FrontSide,
     uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.lights), ...U, uTeinte: { value: new THREE.Color(o.teinte || '#ffffff') }, uId: { value: o.id || 0 }, uRimF: { value: o.rim ?? .25 }, uGlow: { value: o.glow ?? 1 }, uCos: { value: 0 }, uEtat: { value: new THREE.Vector4(0, 0, 0, 0) }, uEpais: { value: 0 }, tCarte: { value: o.carte || o.tuile || null }, uVie: { value: new THREE.Vector4() }, uPiv: { value: new THREE.Vector4(...(o.bete || [0, 0, 0, 0])) }, uEq: { value: new THREE.Color(...(o.equipe || [1, 1, 1])) } } });
   m.blending = THREE.NoBlending; return m;

@@ -129,3 +129,4 @@ Touches : A et E les deux sorts, R l'ultime. Chacun a été validé en vocal, sa
 - Matières : zones circulaires avec hauteur, dessinées par trois couches de texture (rue, ville, pont).
 - Personnages : TRELLIS.2 sur Kaggle (`mm-persos`), repli sur les modèles maison.
 - Version en ligne pendant les travaux : commit 4947e184.
+- [P] Caméra : les murs restent pleins, la caméra les contourne. Seul le mobilier (kiosque, colonne, arbre) s'ouvre d'une découpe nette quand il cache le perso. Plus de trame de points : le trait d'encre la rendait noire (corrigé le 24/12).
